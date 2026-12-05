@@ -180,7 +180,7 @@
     <string name="select_all">Вибрати все</string>
     <string name="create_shortcut">Створити ярлик</string>
     <string name="add_number_to_contact">Додати номер до контакту</string>
-    <string name="view_contact_details">Перегляд даних контакту</string>
+    <string name="view_contact_details">Редагувати контакт</string>
     <string name="call_from_sim_1">Виклик з сім 1</string>
     <string name="call_from_sim_2">Виклик з сім 2</string>
     <string name="send_sms">Надіслати смс</string>

@@ -190,6 +190,50 @@
 
             </RelativeLayout>
 
+<RelativeLayout
+    android:id="@+id/show_sms_icon_holder"
+    style="@style/SettingsHolderSwitchStyle"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <cz.mts.base.views.MyMaterialSwitch
+        android:id="@+id/show_sms_icon"
+        style="@style/SettingsSwitchStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/show_sms_icon" />
+
+</RelativeLayout>
+
+            <RelativeLayout
+                android:id="@+id/auto_dismiss_missed_call_notification_holder"
+                style="@style/SettingsHolderSwitchStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <cz.mts.base.views.MyMaterialSwitch
+                    android:id="@+id/auto_dismiss_missed_call_notification"
+                    style="@style/SettingsSwitchStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/auto_dismiss_missed_call_notification" />
+
+            </RelativeLayout>
+
+            <RelativeLayout
+                android:id="@+id/disable_third_dialog_button_holder"
+                style="@style/SettingsHolderSwitchStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <cz.mts.base.views.MyMaterialSwitch
+                    android:id="@+id/disable_third_dialog_button"
+                    style="@style/SettingsSwitchStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/disable_third_dialog_button" />
+
+            </RelativeLayout>
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

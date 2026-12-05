@@ -322,7 +322,7 @@ object CallHelper {
     private fun simInfo(index: Int): String =
         "\n\nindex_call_ID: $index" +
                 "\nhandle_id = " + sActiveSimSlotID[index] +
-                "\nidreal: " + iActiveSimSlotIDreal[index].toString() +
+                "\nsubscriptionId: " + iActiveSimSlotIDreal[index].toString() +
                 "\nnumber: " + sActiveSimSlotPhoneNumber[index] +
                 "\noperator: " + sActiveSimSlotOperator[index] +
                 "\nlabel: " + sActiveSimSlotLabel[index] +

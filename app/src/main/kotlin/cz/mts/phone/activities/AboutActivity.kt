@@ -174,7 +174,9 @@ class AboutActivity : SimpleActivity() {
     }
 
     private fun onEmailClick() {
-        val subject = "cz.mts.phone $appVersionName (API-${Build.VERSION.SDK_INT})"
+
+        val modelPhone = "${Build.MANUFACTURER} ${Build.MODEL} (${Build.BRAND} ${Build.DEVICE})"
+        val subject = "cz.mts.phone $appVersionName (API-${Build.VERSION.SDK_INT}), $modelPhone"
         val intent = Intent(Intent.ACTION_SENDTO).apply {
             data = "mailto:".toUri()
             putExtra(Intent.EXTRA_EMAIL, arrayOf(AUTHOR_EMAIL))

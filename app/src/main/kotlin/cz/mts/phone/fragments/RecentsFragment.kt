@@ -5,6 +5,7 @@ import android.graphics.drawable.InsetDrawable
 import android.os.Handler
 import android.os.Looper
 import android.provider.CallLog
+import android.telecom.PhoneAccountHandle
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
@@ -16,6 +17,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import cz.mts.base.extensions.*
 import cz.mts.base.helpers.PERMISSION_READ_CALL_LOG
+import cz.mts.base.helpers.PhoneNumberHelper
+import cz.mts.base.helpers.PhoneNumberHelper.areSamePhoneNumber
 import cz.mts.base.helpers.ensureBackgroundThread
 import cz.mts.phone.R
 import cz.mts.phone.activities.SimpleActivity
@@ -59,7 +62,7 @@ class RecentsFragment(
     // callback volaný jednou po prvních zobrazených datech (první chunk nebo výsledek observeru)
     var onFirstRecentsLoaded: (() -> Unit)? = null
 
-    private var knownContactCalls: List<RecentCall> = emptyList() // HISTORIE HOVORŮ PRO KONKRÉTNÍ KONTAKT (ContactCallHistoryDialog)
+    private var knownContactCalls: List<RecentCall> = emptyList()
 
     // deleted za běhu (když ještě není celá historie vyčtena)
     private val pendingDeletedIds: MutableSet<Int> =
@@ -67,13 +70,18 @@ class RecentsFragment(
 
     private fun List<CallLogItem>.withoutPendingDeleted(): List<CallLogItem> {
         if (pendingDeletedIds.isEmpty()) return this
-        return filterNot { it is RecentCall && it.id in pendingDeletedIds }
-            .let { removeUnusedDateHeaders(it) }
+        return removeUnusedDateHeaders(filterNot { it is RecentCall && it.id in pendingDeletedIds })
     }
 
-    /** Vrátí aktuální (negroupovaný) seznam hovorů pro daný zobrazovaný název kontaktu. */
-    fun getCallsForContact(contactName: String): List<RecentCall> =
-        knownContactCalls.filter { it.name == contactName }
+    fun getCallsForNumberOrContact(contactName: String, iContact: Int, phoneHandler: PhoneAccountHandle?): List<RecentCall> {
+
+        //val region = context.getCallRegion(phoneHandler)
+
+        return if (iContact == 2) knownContactCalls.filter { it.name == contactName } //uložený kontakt
+        else if (iContact == 1) knownContactCalls.filter { it.isUnknownNumber } //skryté volání
+        else //obyčejné číslo
+            knownContactCalls.filter { areSamePhoneNumber(it.phoneNumber, contactName ) }
+    }
 
     private fun updateKnownContactCalls() {
         knownContactCalls = allItems
@@ -790,12 +798,12 @@ class RecentsFragment(
                         ?.let { c.copy(duration = it.duration) } ?: c
                 }
                 val groupChanged = newGroup != null &&
-                    newGroup.indices.any { newGroup[it] !== groupedCalls!![it] }
+                    newGroup.indices.any { newGroup[it] !== groupedCalls[it] }
                 if (newDur == null && !groupChanged) return this
                 changed = true
                 return copy(
                     duration = newDur ?: duration,
-                    groupedCalls = if (groupChanged) newGroup!!.toMutableList() else groupedCalls
+                    groupedCalls = if (groupChanged) newGroup.toMutableList() else groupedCalls
                 )
             }
 

@@ -2,6 +2,44 @@
 <resources>
     <string name="app_launcher_name">MTS 拨号器</string>
 
+    <string name="filter_blocked_numbers">筛选 🔍</string>
+    <string name="filter_blocked_numbers_helper_text">输入号码、姓名或其一部分。清空此字段可清除筛选并查看所有已屏蔽号码。</string>
+    <string name="blocked_numbers_no_filter_results">没有与筛选条件%1$s匹配的条目</string>
+    <string name="clear_blocked_numbers_filter">清除筛选</string>
+    <string name="unblock_number">取消屏蔽号码</string>
+    <string name="block_number_success">号码已屏蔽</string>
+    <string name="block_number_fail">错误，号码未能屏蔽</string>
+    <string name="unblock_number_success">号码已取消屏蔽</string>
+    <string name="unblock_number_fail">错误，号码未能取消屏蔽</string>
+    <string name="numbers_blocked_ok">已屏蔽：</string>
+    <string name="numbers_unblocked_ok">已取消屏蔽：</string>
+    <string name="numbers_block_failed">屏蔽时出错：</string>
+    <string name="numbers_unblock_failed">取消屏蔽时出错：</string>
+    <string name="unblock_confirmation">确定要取消屏蔽 %s 吗？</string>
+    <string name="contact_notes_save_changes">保存更改？</string>
+    <string name="contact_notes_save">保存</string>
+    <string name="contact_notes_discard">放弃</string>
+    <string name="contact_notes_delete_confirm">确定要删除吗？</string>
+    <string name="contact_notes_title">联系人备注</string>
+    <string name="notes_edit">编辑备注</string>
+    <string name="notes_save">保存备注</string>
+    <string name="notes_delete">删除备注</string>
+    <string name="show_notes">显示备注</string>
+    <string name="hide_notes">隐藏备注</string>
+    <string name="quick_sms_sending">正在发送信息…</string>
+    <string name="quick_sms_waiting">正在等待结果… %1$d 秒</string>
+    <string name="quick_sms_sent">短信发送成功</string>
+    <string name="quick_sms_failed">短信未发送：%1$s</string>
+    <string name="quick_sms_emoji_ok">✅</string>
+    <string name="quick_sms_emoji_error">⚠️</string>
+    <string name="quick_sms_error_no_service">无信号</string>
+    <string name="quick_sms_error_radio_off">无线电已关闭（飞行模式？）</string>
+    <string name="quick_sms_error_null_pdu">信息无效</string>
+    <string name="quick_sms_error_generic">一般错误（话费、SIM 卡、网络）</string>
+    <string name="quick_sms_error_code">错误代码 %1$d</string>
+    <string name="quick_sms_error_timeout">系统在 %1$d 秒内未响应（短信可能仍已发送）</string>
+
+
 <string name="scrcpy_missing_title">缺少 scrcpy-server</string>
 <string name="scrcpy_missing_message">为了录制通话，此应用使用来自 GitHub 的 scrcpy-server-v%1$s。请点击“下载”按钮下载所需文件，然后点击“导入”。此文件以前包含在应用中，但 F-Droid 的规则禁止在构建期间从互联网下载和添加二进制文件。</string>
 <string name="scrcpy_missing_message_snack_bar">您已启用通话录音，但由于缺少 scrcpy-server.jar 文件，该功能将无法使用</string>
@@ -64,7 +102,7 @@
 
 <string name="allow_record_calls">允许通话录音</string>
 <string name="call_recording_title">通话录音</string>
-<string name="call_recording_info">通话录音提示：\n\n在某些国家或特定情况下，录制电话通话可能受到法律法规、限制或相关要求的约束，例如需要告知通话参与者或获得其同意。\n\n使用此功能前，请确保其使用符合您所在国家或地区适用的法律及其他规定。\n\n您须对通话录音功能的使用方式承担全部责任，包括遵守所有适用的法律义务以及获取任何必要的同意。\n\n应用开发者不提供法律建议，也不对违反适用法律使用此功能所产生的后果负责。\n\n使用通话录音功能即表示您确认已阅读并理解此提示，并表示知悉。\n\n录音功能通过 Shizuku 应用（moe.shizuku.privileged.api）实现，您可以从 https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi 下载该应用。\n\n我的电话应用通过 intent（moe.shizuku.privileged.api.START / STOP）启动和停止 Shizuku。但您需要在此处输入 Shizuku 授权密钥。安装 Shizuku 后，可在 Control Shizuku using automation apps 部分点击 Show intents 找到该密钥。</string>
+<string name="call_recording_info">通话录音提示：\n\n在某些国家或特定情况下，录制电话通话可能受到法律法规、限制或相关要求的约束，例如需要告知通话参与者或获得其同意。\n\n使用此功能前，请确保其使用符合您所在国家或地区适用的法律及其他规定。\n\n您须对通话录音功能的使用方式承担全部责任，包括遵守所有适用的法律义务以及获取任何必要的同意。\n\n应用开发者不提供法律建议，也不对违反适用法律使用此功能所产生的后果负责。\n\n使用通话录音功能即表示您确认已阅读并理解此提示，并表示知悉。\n\n录音功能通过 Shizuku 应用（moe.shizuku.privileged.api）实现，您可以从 https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi 下载该应用。\n </string>
 <string name="call_recording_agree">我知悉并同意</string>
 <string name="call_recording_key_hint">Shizuku 授权密钥</string>
 <string name="call_recording_key_invalid">密钥无效</string>
@@ -252,8 +290,8 @@
     <string name="call_is_being_connected">正在连接您的通话…</string>
     <string name="call_notification_channel">通话状态</string>
     <string name="call_notification_channel_high_priority">通话状态（高优先级）</string>
-    <string name="manage_speed_dial">🏍️ 快速拨号</string>
-    <string name="speed_dial_title">🏍️ 快速拨号</string>
+    <string name="manage_speed_dial">🥏 快速拨号</string>
+    <string name="speed_dial_title">🥏 快速拨号</string>
     <string name="speed_dial_label">点击一个数字来分配一个联系人。之后您可以在拨号键盘长按指定的号码来快速呼叫指定的联系人。</string>
     <string name="group_subsequent_calls">在通话记录中将同一号码的后续呼叫合并为一组</string>
     <string name="open_dialpad_by_default">应用打开时默认打开拨号键盘</string>

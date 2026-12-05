@@ -28,8 +28,6 @@ import cz.mts.base.helpers.isUpsideDownCakePlus
 import cz.mts.phone.models.SIMAccount
 import java.util.Locale
 
-//val Context.config: Config
-//    get() = Config.newInstance(applicationContext)
 
 fun Context.canUseFullScreenIntent(): Boolean {
     return !isUpsideDownCakePlus() || notificationManager.canUseFullScreenIntent()
@@ -91,7 +89,12 @@ val Context.isDefaultCallScreeningApp: Boolean
 
 // Vrací true, pokud je režim Nerušit (DND) aktivní
 val Context.isDndActive: Boolean
-    get() = notificationManager.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL
+    get() = when (notificationManager.currentInterruptionFilter) {
+        NotificationManager.INTERRUPTION_FILTER_PRIORITY,
+        NotificationManager.INTERRUPTION_FILTER_ALARMS,
+        NotificationManager.INTERRUPTION_FILTER_NONE -> true
+        else -> false
+    }
 
 val Context.appVersionCode: Long
     get() = packageManager.getPackageInfo(packageName, 0).longVersionCode
@@ -101,7 +104,7 @@ val Context.appVersionName: String?
 
 private fun resolveSimColor(index: Int, context: Context, phoneAccount: PhoneAccount, subInfo: SubscriptionInfo?): Int {
     // Vlastní barvy simek z custom tématu
-    if (context.baseConfig.useCustomSimColor && context.baseConfig.themeIdSaved == 5) {
+    if (context.baseConfig.useCustomSimColor) {
         return if (index == 0) context.baseConfig.customSIM1Color
         else context.baseConfig.customSIM2Color
     }
@@ -191,3 +194,4 @@ fun Context.launchAccountsConfiguration() {
         startActivity(intent)
     }
 }
+

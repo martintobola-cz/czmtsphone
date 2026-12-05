@@ -17,7 +17,6 @@ import cz.mts.phone.activities.SimpleActivity
 import cz.mts.phone.databinding.ItemConferenceCallBinding
 import cz.mts.phone.extensions.hasCapability
 import cz.mts.phone.helpers.getCallContact
-import java.util.WeakHashMap
 
 /**
  * Adapter pro seznam účastníků konferenčního hovoru.
@@ -32,8 +31,6 @@ class ConferenceCallsAdapter(
 
     // Privátní kopie – mutace zvenku nerozhodí adapter
     private val data: MutableList<Call> = calls.toMutableList()
-
-    private val pendingRunnables = WeakHashMap<View, Runnable>()
 
     companion object {
         // Vlastní slot pro tag – nezkoliduje s root.tag který přepisuje bindViewHolder(holder)
@@ -71,9 +68,6 @@ class ConferenceCallsAdapter(
 
         holder.bindView(call, allowSingleClick = false, allowLongClick = false) { itemView, _ ->
             ItemConferenceCallBinding.bind(itemView).apply {
-
-                // Zruš případný runnable z předchozího bindování tohoto view
-                cancelPendingRunnable(root)
                 // Označ toto view aktuálním callem – guard v async callbacku níže.
                 // POZOR: root.tag (bez id) přepisuje bindViewHolder(holder) → používáme vlastní slot
                 root.setTag(TAG_CALL, call)
@@ -89,9 +83,7 @@ class ConferenceCallsAdapter(
     override fun onViewRecycled(holder: ViewHolder) {
         super.onViewRecycled(holder)
         ItemConferenceCallBinding.bind(holder.itemView).apply {
-            // DŮLEŽITÉ: musí být před setTag(null) —
-            // runnable zkontroluje tag a zahodí se sám
-            cancelPendingRunnable(root)
+            //runOnUiThread blok zkontroluje tag.
             root.setTag(TAG_CALL, null)
 
             if (!activity.isDestroyed && !activity.isFinishing) {
@@ -109,9 +101,10 @@ class ConferenceCallsAdapter(
      */
     private fun ItemConferenceCallBinding.loadCallContact(call: Call, holder: ViewHolder) {
         getCallContact(root.context, call) { callContact ->
-            val runnable = Runnable {
+            activity.runOnUiThread {
                 // View mohlo být mezitím recyklováno nebo rebindováno na jiný call
-                if (root.getTag(TAG_CALL) != call) return@Runnable
+                if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
+                if (root.getTag(TAG_CALL) != call) return@runOnUiThread   // recyklováno
 
                 itemConferenceCallName.text = callContact.name.ifEmpty {
                     root.context.getString(R.string.unknown_caller)
@@ -126,12 +119,7 @@ class ConferenceCallsAdapter(
                     callContact.name,
                     contactDrawable
                 )
-
-                pendingRunnables.remove(root)
             }
-
-            pendingRunnables[root] = runnable
-            activity.runOnUiThread(runnable)
         }
     }
 
@@ -201,8 +189,5 @@ class ConferenceCallsAdapter(
             ?.let { view.context.toast("F1\uD83D\uDCA1: " + it) }
     }
 
-    /** Zruší pending runnable pro dané view a odstraní ho z mapy. */
-    private fun cancelPendingRunnable(view: View) {
-        pendingRunnables.remove(view)
-    }
+
 }

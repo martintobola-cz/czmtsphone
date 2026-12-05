@@ -12,6 +12,7 @@ plugins {
     alias(libs.plugins.detekt)
 }
 
+
 val keystorePropertiesFile: File = rootProject.file("keystore.properties")
 val keystoreProperties = Properties()
 if (keystorePropertiesFile.exists()) {
@@ -226,6 +227,7 @@ detekt {
 
 dependencies {
     implementation(project(":mtsbase-local"))
+    compileOnly(project(":android-framework-hidden-stubs"))
     implementation(libs.bundles.shizuku)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)

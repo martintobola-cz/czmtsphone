@@ -74,58 +74,58 @@
                 android:src="@drawable/color_picker_circle" />
         </RelativeLayout>
 
-        <RelativeLayout
-            android:id="@+id/color_picker_hex_codes_holder"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_below="@id/color_picker_top_holder">
+<RelativeLayout
+    android:id="@+id/color_picker_hex_codes_holder"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_below="@id/color_picker_top_holder">
 
-            <cz.mts.base.views.MyTextView
-                android:id="@+id/color_picker_old_hex"
-                android:layout_width="@dimen/colorpicker_color_width"
-                android:layout_height="match_parent"
-                android:layout_centerInParent="true"
-                android:layout_toStartOf="@+id/color_picker_hex_arrow"
-                android:gravity="center"
-                android:textSize="@dimen/normal_text_size" />
+    <cz.mts.base.views.MyTextView
+        android:id="@+id/color_picker_old_hex"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignBaseline="@+id/color_picker_new_hex"
+        android:layout_toStartOf="@+id/color_picker_hex_arrow"
+        android:ellipsize="none"
+        android:maxLines="1"
+        android:textSize="@dimen/bigger_text_size" />
 
-            <ImageView
-                android:id="@+id/color_picker_hex_arrow"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:layout_alignTop="@+id/color_picker_new_hex"
-                android:layout_alignBottom="@+id/color_picker_new_hex"
-                android:layout_centerInParent="true"
-                android:layout_marginStart="@dimen/normal_margin"
-                android:layout_marginEnd="@dimen/normal_margin"
-                android:scaleType="centerInside"
-                android:src="@drawable/ic_arrow_right_vector" />
+    <ImageView
+        android:id="@+id/color_picker_hex_arrow"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_alignTop="@+id/color_picker_new_hex"
+        android:layout_alignBottom="@+id/color_picker_new_hex"
+        android:layout_centerInParent="true"
+        android:layout_marginStart="@dimen/normal_margin"
+        android:layout_marginEnd="@dimen/normal_margin"
+        android:scaleType="centerInside"
+        android:src="@drawable/ic_arrow_right_vector" />
 
-            <cz.mts.base.views.MyTextView
-                android:id="@+id/color_picker_new_hex_label"
-                android:layout_width="wrap_content"
-                android:layout_height="@dimen/colorpicker_items_height"
-                android:layout_alignTop="@+id/color_picker_new_hex"
-                android:layout_alignBottom="@+id/color_picker_new_hex"
-                android:layout_toEndOf="@+id/color_picker_hex_arrow"
-                android:gravity="center"
-                android:text="#"
-                android:textSize="@dimen/normal_text_size" />
+    <cz.mts.base.views.MyTextView
+        android:id="@+id/color_picker_new_hex_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignBaseline="@+id/color_picker_new_hex"
+        android:layout_toEndOf="@+id/color_picker_hex_arrow"
+        android:text="#"
+        android:textSize="@dimen/bigger_text_size" />
 
-            <cz.mts.base.views.MyEditText
-                android:id="@+id/color_picker_new_hex"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_toEndOf="@+id/color_picker_new_hex_label"
-                android:digits="0123456789ABCDEFabcdef"
-                android:ems="5"
-                android:gravity="start"
-                android:lines="1"
-                android:maxLength="6"
-                android:textCursorDrawable="@null"
-                android:textSize="@dimen/normal_text_size" />
+    <cz.mts.base.views.MyEditText
+        android:id="@+id/color_picker_new_hex"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_toEndOf="@+id/color_picker_new_hex_label"
+        android:digits="0123456789ABCDEFabcdef"
+        android:ems="6"
+        android:gravity="start"
+        android:lines="1"
+        android:maxLength="6"
+        android:singleLine="true"
+        android:textCursorDrawable="@null"
+        android:textSize="@dimen/bigger_text_size" />
 
-        </RelativeLayout>
+</RelativeLayout>
 
         <RelativeLayout
             android:id="@+id/color_picker_bottom_holder"

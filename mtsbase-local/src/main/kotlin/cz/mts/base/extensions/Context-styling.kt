@@ -134,43 +134,84 @@ fun Context.density(): Float =
 fun Context.dpToPx(dp: Int): Int =
     (dp * resources.displayMetrics.density).toInt()
 
-fun Context.checkAppIconColor() {
-    val appId = baseConfig.appId
-    if (appId.isNotEmpty() && baseConfig.lastIconColor != baseConfig.appIconColor) {
+private const val SPLASH_ACTIVITY = "SplashActivity"
+private const val SMS_ACTIVITY = "SmsMainActivity"
+private val LAUNCHER_ACTIVITIES = listOf(SPLASH_ACTIVITY, SMS_ACTIVITY)
 
+/** Zapne/vypne alias dané barvy. SMS alias se nikdy nezapne, pokud ho uživatel schoval. */
+private fun Context.setLauncherAliases(
+    appId: String,
+    suffix: String,
+    enable: Boolean,
+    activities: List<String> = LAUNCHER_ACTIVITIES
+): Boolean {
+    val base = appId.removeSuffix(".debug")
+    val state = if (enable) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+    else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+    var ok = true
+    activities.forEach { name ->
+        if (enable && name == SMS_ACTIVITY && !baseConfig.smsIconVisible) return@forEach
         try {
-            getAppIconColors().forEachIndexed { index, color ->
-                toggleAppIconColor(appId, index, color, false)
-            }
-        } catch (e: Exception) {}
-
-        var iDoit = false
-        try {
-            getAppIconColors().forEachIndexed { index, color ->
-                if (baseConfig.appIconColor == color) {
-                    toggleAppIconColor(appId, index, color, true)
-                    iDoit = true
-                }
-            }
-        } catch (e: Exception) {}
-
-        //nic nedal, aplikace se nepodaří spustit a android bude ukazovat info aplikace
-        //musíme tam něco dát, takže výchozí modrou
-        if (!iDoit) {
-            val className = "${appId.removeSuffix(".debug")}.activities.SplashActivity.Blue"
-            val state =  PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-            try {
-                packageManager.setComponentEnabledSetting(ComponentName(appId, className), state, PackageManager.DONT_KILL_APP)
-                baseConfig.lastIconColor = Color.parseColor("#2196F3") //md_blue500
-            } catch (e: Exception) {
-                showErrorToast(e)
-            }
+            packageManager.setComponentEnabledSetting(
+                ComponentName(appId, "$base.activities.$name$suffix"),
+                state,
+                PackageManager.DONT_KILL_APP
+            )
+        } catch (e: Exception) {
+            ok = false
+            showErrorToast(e)
         }
-
     }
+    return ok
+}
+
+/** Zavolat při změně přepínače "Zobrazit ikonu SMS" (a ideálně i jednou při startu). */
+fun Context.applySmsIconVisibility() {
+    val appId = baseConfig.appId
+    if (appId.isEmpty()) return
+
+    val colors = getAppIconColors()
+    val smsOnly = listOf(SMS_ACTIVITY)
+
+    // vypnout SMS aliasy všech barev
+    colors.indices.forEach { setLauncherAliases(appId, appIconColorStrings[it], false, smsOnly) }
+    if (!baseConfig.smsIconVisible) return
+
+    // zapnout alias aktuálně použité barvy (jinak výchozí modrá)
+    val selected = colors.indexOf(baseConfig.lastIconColor)
+    val suffix = if (selected >= 0) appIconColorStrings[selected] else ".Blue"
+    setLauncherAliases(appId, suffix, true, smsOnly)
 }
 
 fun Context.toggleAppIconColor(appId: String, colorIndex: Int, color: Int, enable: Boolean) {
+    setLauncherAliases(appId, appIconColorStrings[colorIndex], enable)
+    if (enable) baseConfig.lastIconColor = color
+}
+
+fun Context.checkAppIconColor() {
+    val appId = baseConfig.appId
+    if (appId.isEmpty() || baseConfig.lastIconColor == baseConfig.appIconColor) return
+
+    val colors = getAppIconColors()
+
+    // vypnout všechny barvy u všech launcherů
+    colors.forEachIndexed { index, color -> toggleAppIconColor(appId, index, color, false) }
+
+    // zapnout vybranou barvu
+    val selected = colors.indexOf(baseConfig.appIconColor)
+    val enabled = selected >= 0 && setLauncherAliases(appId, appIconColorStrings[selected], true)
+    if (enabled) {
+        baseConfig.lastIconColor = colors[selected]
+        return
+    }
+
+    // pojistka: nic se nezapnulo, aplikace by nešla spustit, takže výchozí modrá (pro telefon i SMS)
+    if (setLauncherAliases(appId, ".Blue", true)) {
+        baseConfig.lastIconColor = Color.parseColor("#2196F3") // md_blue500
+    }
+}
+
+fun Context.toggleAppIconColorOLD(appId: String, colorIndex: Int, color: Int, enable: Boolean) {
     val className = "${appId.removeSuffix(".debug")}.activities.SplashActivity${appIconColorStrings[colorIndex]}"
     val state = if (enable) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
     try {

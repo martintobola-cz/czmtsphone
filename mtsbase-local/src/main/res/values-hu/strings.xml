@@ -191,7 +191,7 @@
     <string name="select_all">Összes kiválasztása</string>
     <string name="create_shortcut">Parancsikon létrehozása</string>
     <string name="add_number_to_contact">Szám hozzáadása névjegyhez</string>
-    <string name="view_contact_details">Névjegy részleteinek megtekintése</string>
+    <string name="view_contact_details">Kapcsolat szerkesztése</string>
     <string name="call_from_sim_1">Hívás az 1. SIM-ről</string>
     <string name="call_from_sim_2">Hívás a 2. SIM-ről</string>
     <string name="send_sms">SMS küldése</string>

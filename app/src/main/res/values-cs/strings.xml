@@ -2,6 +2,45 @@
 <resources>
     <string name="app_launcher_name">Telefon</string>
 
+<string name="auth_key_use_scrcpy">Používat scrcpy</string>
+
+<string name="auto_dismiss_missed_call_notification">Notifikace o zmeškaných hovorech rušit automaticky spuštěním aplikace</string>
+<string name="disable_third_dialog_button">Zakázat třetí tlačítko na dialozích</string>
+
+  <string name="filter_blocked_numbers">Filtr 🔍</string>
+    <string name="filter_blocked_numbers_helper_text">Zadejte telefonního číslo nebo jméno (příp. jen část). Prázdné pole zruší filtr a zobrazí všechna blokovaná čísla.</string>
+<string name="blocked_numbers_no_filter_results">Filtru %1$s neodpovídá žádný záznam.</string>    <string name="clear_blocked_numbers_filter">Zrušit filtr</string>
+
+<string name="unblock_number">Odblokovat číslo</string>
+<string name="block_number_success">Číslo bylo zablokováno</string>
+<string name="block_number_fail">Chyba, číslo nebylo zablokováno</string>
+<string name="unblock_number_success">Číslo bylo odblokováno</string>
+<string name="unblock_number_fail">Chyba, číslo nebylo odblokováno</string>
+<string name="numbers_blocked_ok">Zablokováno:</string>
+<string name="numbers_unblocked_ok">Odblokováno:</string>
+<string name="numbers_block_failed">Chyba při blokování:</string>
+<string name="numbers_unblock_failed">Chyba při odblokování:</string>
+<string name="unblock_confirmation">Opravdu chcete odblokovat %s?</string>
+
+<string name="contact_notes_save_changes">Uložit změny?</string>
+<string name="contact_notes_save">Uložit</string>
+<string name="contact_notes_discard">Zahodit</string>
+<string name="contact_notes_delete_confirm">Opravdu chcete poznámku odstranit? Akce je nevratná.</string>
+<string name="contact_notes_title">Poznámka u kontaktu</string>
+<string name="notes_edit">Upravit poznámku</string>
+<string name="notes_save">Uložit poznámku</string>
+<string name="notes_delete">Smazat poznámku</string>
+<string name="show_notes">Zobrazit poznámky</string>
+<string name="hide_notes">Skrýt poznámky</string>
+
+<string name="auth_key_info_read_more">... zobrazit více</string>
+    <string name="auth_key_status_battery">Shizuku optimalizace baterie</string>
+    <string name="auth_key_value_installed">Nainstalováno</string>
+    <string name="auth_key_value_missing">Chybí</string>
+    <string name="auth_key_value_battery_unrestricted">Vypnuto</string>
+    <string name="auth_key_value_battery_optimized">Zapnuto</string>
+    <string name="auth_key_value_scrcpy_missing">Chybí</string>
+
 <string name="advanced_settings">Pokročilá nastavení</string>
 <string name="allow_keep_screen_on">Ponechat obrazovku zapnutou během hovoru</string>
 <string name="no_finish_dialpad_activity">Nezavírat obrazovku číselníku po zahájení hovoru</string>
@@ -72,7 +111,7 @@
 <string name="allow_record_calls">Povolit nahrávání hovorů</string>
 <string name="call_recording_files_empty">Zatím je zde pusto prázdno...</string>
 <string name="call_recording_title">Nahrávání hovorů</string>
-<string name="call_recording_info">Upozornění k nahrávání hovorů:\n\nNahrávání telefonních hovorů může v některých zemích nebo za určitých okolností podléhat právním předpisům, omezením nebo povinnosti informovat či získat souhlas účastníků hovoru.\n\nPřed použitím této funkce se ujistěte, že její použití je v souladu s právními předpisy a dalšími pravidly platnými ve vaší zemi nebo v místě, kde se nacházíte.\n\nZa způsob použití funkce nahrávání hovorů, včetně dodržování všech příslušných právních povinností a získání případných potřebných souhlasů, odpovídáte výhradně vy.\n\nJá, jako vývojář aplikace neposkytuji právní poradenství a nenesu odpovědnost za použití této funkce v rozporu s platnými právními předpisy.\n\nPoužitím funkce nahrávání hovorů potvrzujete, že jste se s tímto upozorněním seznámili a berete jej na vědomí.\n\nNahrávání je realizováno za pomocí Thedjchi forku Shizuku (moe.shizuku.privileged.api), kterou si můžete stáhnout z https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi\n\nVypnutí a zapnutí Shizuku probíhá automaticky z mé telefonní aplikace pomocí intentu (moe.shizuku.privileged.api.START / STOP). K tomu je však nutné zde vložit autorizační klíč, který naleznete po instalaci a zprovoznění Shizuku - nachází se pod tlačítkem Zobrazit záměry v sekci Ovládejte Shizuku pomocí automatizačních aplikací.</string>
+<string name="call_recording_info">Upozornění k nahrávání hovorů:\n\nNahrávání telefonních hovorů může v některých zemích nebo za určitých okolností podléhat právním předpisům, omezením nebo povinnosti informovat či získat souhlas účastníků hovoru.\n\nPřed použitím této funkce se ujistěte, že její použití je v souladu s právními předpisy a dalšími pravidly platnými ve vaší zemi nebo v místě, kde se nacházíte.\n\nZa způsob použití funkce nahrávání hovorů, včetně dodržování všech příslušných právních povinností a získání případných potřebných souhlasů, odpovídáte výhradně vy.\n\nJá, jako vývojář aplikace neposkytuji právní poradenství a nenesu odpovědnost za použití této funkce v rozporu s platnými právními předpisy.\n\nPoužitím funkce nahrávání hovorů potvrzujete, že jste se s tímto upozorněním seznámili a berete jej na vědomí.\n\nNahrávání je realizováno za pomocí Thedjchi forku Shizuku (moe.shizuku.privileged.api), kterou si můžete stáhnout https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi\n</string>
 <string name="call_recording_agree">Beru na vědomí a souhlasím</string>
 <string name="call_recording_key_hint">Shizuku auth key</string>
 <string name="call_recording_key_invalid">Neplatný klíč</string>
@@ -259,8 +298,8 @@
     <string name="choose_audio_route">Vybrat směrování zvuku</string>
     <string name="calling_blocked_number">Číslo, které voláte, je blokované</string>
     <string name="speed_dial">Rychlé vytáčení</string>
-    <string name="speed_dial_title">🏍️ Rychlé vytáčení</string>
-    <string name="manage_speed_dial">🏍️ Spravovat rychlé vytáčení</string>
+    <string name="speed_dial_title">🥏 Rychlé vytáčení</string>
+    <string name="manage_speed_dial">🥏 Spravovat rychlé vytáčení</string>
     <string name="speed_dial_label">Kliknutím na číslo mu přiřadíte kontakt. Potom můžete rychle zavolat danému kontaktu dlouhým stisknutím daného čísla na číselníku.</string>
     <string name="group_subsequent_calls">Seskupit v protokolu hovorů další hovory se stejným číslem</string>
     <string name="open_dialpad_by_default">Otevřít číselník vždy po spuštění aplikace</string>

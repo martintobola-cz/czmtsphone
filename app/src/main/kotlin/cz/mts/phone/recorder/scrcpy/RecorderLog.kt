@@ -55,6 +55,8 @@ object RecorderLog {
         }
     }
 
+    fun isEmpty(): Boolean = synchronized(lock) { entries.isEmpty() }
+
     /** Všechny záznamy jako naformátované řádky, chronologicky (app + shell proces dohromady). */
     fun getLines(): List<String> {
         val snapshot = synchronized(lock) { entries.toList() }

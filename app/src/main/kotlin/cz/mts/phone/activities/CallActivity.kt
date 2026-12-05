@@ -12,8 +12,6 @@ import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.*
 import android.telecom.Call
-import android.telephony.SmsManager
-import android.telephony.SubscriptionManager
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
@@ -45,9 +43,11 @@ import cz.mts.phone.fragments.ConferenceFragment
 import cz.mts.phone.helpers.*
 import cz.mts.phone.models.AudioRoute
 import cz.mts.phone.models.CallContact
+import cz.mts.phone.models.CallFilterResult
 import cz.mts.phone.recorder.CallRecordingManager
 import me.grantland.widget.AutofitHelper
 import cz.mts.base.extensions.baseConfig as config
+import androidx.core.graphics.ColorUtils
 
 class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
 
@@ -72,7 +72,15 @@ class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
     private var dialingVisibleDots = 0
     private var dialingBaseText = ""
     private val dialingDots = "..."
-    private var recordingStarting = false
+
+    // zkratky pro include s poznámkami
+    private val notesUi get() = binding.notesWrapper          // IncludeContactNotesBinding
+    private val notesPanel get() = binding.notesWrapper.root  // samotné View panelu
+
+    private var notesEditing = false
+    private var notesContactId = 0L              // 0 = poznámka není načtená, nedá se editovat
+    private var notesContactSource: String? = null
+    private var notesOriginal = ""               // text naposledy načtený nebo uložený
 
 
     // ── NOVÉ: implementace CallSwipeHandler.Host ──────────────────────────────
@@ -87,7 +95,6 @@ class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
     //private var isSpeakerOn = false
     private var isMicrophoneOff = false
     private var isActivityEnded = false
-    //private var callContact: CallContact? = null
     private var proximityWakeLock: PowerManager.WakeLock? = null
     private var screenOnWakeLock: PowerManager.WakeLock? = null
     private var callDuration = 0
@@ -101,9 +108,10 @@ class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
     private var sMyUUIDcallOverlayList : List<String> = emptyList() //seznam všech živých hovorů pro overlay (mimo hlavní sMyUUIDcall !!)
     private val callContactAvatarHelper = CallContactAvatarHelper(this)
     private var sMyListPosition = 0 //číslo záznamu z sMyUUIDcallOverlayList zobrazené v overlay okně
-    private var bIsUpdating = false
     private val sConferenceFragmentTag = "ConferenceFragment"
     private var updating = false
+    private var notesLoaded = false     // poznámku lze zobrazit/editovat (i prázdnou u neznámého čísla)
+    private var notesSaving = false     // probíhá ukládání, nekopírovat do schránky
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -127,9 +135,14 @@ class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
 
         CallActivityUI.markVisible()
 
+      //  setupEdgeToEdge(
+      //      padTopSystem = listOf(binding.callHolder),
+      //      padBottomSystem = listOf(binding.callHolder),
+      //  )
+
         setupEdgeToEdge(
             padTopSystem = listOf(binding.callHolder),
-            padBottomSystem = listOf(binding.callHolder),
+            padBottomImeAndSystem = listOf(binding.callHolder),
         )
 
         initUI()
@@ -177,9 +190,11 @@ class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
     }
 
     override fun onDestroy() {
+        rescueEditedNotes()
         CallActivityUI.markDestroyed()
         stopDialingAnimation()
         stopCallDurationUpdates()
+        recBlinkHandler.removeCallbacks(recBusyTask)
         super.onDestroy()
         CallManager.removeListener(callCallback)
 
@@ -207,6 +222,11 @@ class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
 
         if (smsOverlay != null) {
             dismissSmsOverlay()
+            return true
+        }
+
+        if (notesPanel.isVisible()) {
+            hideNotes()
             return true
         }
 
@@ -268,6 +288,10 @@ class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
         dialpadClose.setOnClickListener { hideDialpad() }
         callToggleHold.setOnClickListener { toggleHold() }
         callRecord.setOnClickListener { toggleRecording() }
+        callNotes.setOnClickListener { toggleNotesVisibility() }
+        notesWrapper.notesClose.setOnClickListener { hideNotes() }
+        notesWrapper.notesEdit.setOnClickListener { if (notesEditing) saveNotesNow() else enterNotesEdit() }
+        notesWrapper.notesDelete.setOnClickListener { deleteNotesNow() }
         updateRecordButton()
 
         //callAdd.beGone()
@@ -286,7 +310,8 @@ class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
         // Tooltip při dlouhém podržení
         arrayOf(
             callToggleMicrophone, callDialpad,
-            callToggleHold, callSwap, callMerge, callManage, callDeclineSms, callSendSms, callRecord //callToggleHold, callAdd, callSwap, callMerge, callManage
+            callToggleHold, callSwap, callMerge, callManage, callDeclineSms, callSendSms, callRecord, callNotes,
+            notesWrapper.notesClose, notesWrapper.notesEdit, notesWrapper.notesDelete
         ).forEach { imageView ->
             imageView.setOnLongClickListener {
                 if (!imageView.contentDescription.isNullOrEmpty()) {
@@ -345,6 +370,15 @@ class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
 //
 //        )
 
+        notesWrapper.root.setBackgroundColor(ColorUtils.blendARGB(getProperBackgroundColor(), getProperTextColor(), 0.08f))
+        arrayOf(
+            notesWrapper.notesClose,
+            notesWrapper.notesEdit,
+            notesWrapper.notesDelete
+        ).forEach { it.applyColorFilter(getProperPrimaryColor()) }
+        setNotesEditable(notesEditing)   // výchozí stav = read only
+
+
         arrayOf(dialpadClose, callSimImage, dialpadClearChar).forEach {
             it.applyColorFilter(getProperTextColor())
         }
@@ -352,7 +386,7 @@ class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
         val bgColor = getProperBackgroundColor()
         arrayOf(
             callToggleMicrophone, callToggleSpeaker, callDialpad,
-            callToggleHold, callSwap, callMerge, callManage, callSendSms, callRecord
+            callToggleHold, callSwap, callMerge, callManage, callSendSms, callRecord, callNotes
         ).forEach {
             it.applyColorFilter(bgColor.getContrastColor())
             it.background.applyColorFilter(getCallButtonCircleColor(false))
@@ -391,54 +425,24 @@ class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
         smsOverlay = null
     }
 
-
-    //pozor jistota že simka přes kterou se SMS odešle je stejná jako v tom hovoru platí až od API 31 !!!
-    //jinak se bere výchozí ze systému
-    //takže možná raději nedovolit ani funkcionalitu použíbvat u menšího api???
     private fun sendQuickSms(message: String) {
-
-        val call = CallManager.getCallById(sMyUUIDcall) ?: return
-        val callerNumber = call.details?.handle?.schemeSpecificPart ?: return
-
-        val subscriptionId = if (isQPlus()) {
-            call.details.extras?.getInt(
-                "android.telecom.extra.SUBSCRIPTION_ID",
-                SubscriptionManager.INVALID_SUBSCRIPTION_ID
-            ) ?: SubscriptionManager.INVALID_SUBSCRIPTION_ID
-        } else {
-            SubscriptionManager.INVALID_SUBSCRIPTION_ID
-        }
-
-        try {
-            val smsManager = if (subscriptionId != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
-                if (isSPlus()) {
-                    smsManager?.createForSubscriptionId(subscriptionId)
-                } else {
-                    @Suppress("DEPRECATION")
-                    SmsManager.getSmsManagerForSubscriptionId(subscriptionId)
-                }
-            } else {
-                if (isSPlus()) {
-                    smsManager
-                } else {
-                    @Suppress("DEPRECATION")
-                    SmsManager.getDefault()
+        val call = CallManager.getCallById(sMyUUIDcall)
+            if (call != null) {
+                val callerNumber = call.details?.handle?.schemeSpecificPart
+                if (!callerNumber.isNullOrBlank()) {
+                    val subscriptionId = CallManager.getSubscriptionId(call)
+                    if (subscriptionId != -2) {
+                        if (iSaveDebugMode == 1) {
+                            toast(message)
+                            return
+                        } else {
+                            QuickSmsActivity.start(this, callerNumber, subscriptionId, message)
+                            return
+                        }
+                    }
                 }
             }
-
-            if (iSaveDebugMode == 1)  toast(message)
-            else {
-                smsManager?.sendTextMessage(callerNumber, null, message, null, null) //odeslat SMS
-            }
-            SmsHistoryManager.saveSms(
-                context = this,
-                phoneNumber = callerNumber,
-                message = message
-            )
-
-        } catch (e: Exception) {
-            toast(e.message.toString())
-        }
+        toast(R.string.unknown_error_occurred)
     }
 
     // ── Zbytek beze změny ─────────────────────────────────────────────────────
@@ -503,17 +507,17 @@ class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
 
 
     private fun startRecordingNow() {
+        // Stav "start/úklid probíhá" drží CallRecordingManager (přežije znovuvytvoření aktivity).
+        if (CallRecordingManager.isBusy()) return
         val number = CallManager.getCallById(sMyUUIDcall)?.details?.handle?.schemeSpecificPart.orEmpty()
-        recordingStarting = true
-        binding.callRecord.isEnabled = false
         CallRecordingManager.startRecording(number.ifBlank { "call" }) { started ->
             runOnUiThread {
-                recordingStarting = false
-                binding.callRecord.isEnabled = true
                 if (!started) reportRecordingFailure()
                 updateRecordButton()
             }
         }
+        // Manager už je busy (nastavuje se synchronně) -> tlačítko se zakáže a hlídá se dokončení.
+        updateRecordButton()
     }
 
     private fun reportRecordingFailure() {
@@ -526,7 +530,8 @@ class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
 
     private fun toggleRecording() {
         if (!config.allowRecordCalls) return
-        if (recordingStarting) return
+        // Běží start nebo úklid po zastavení -> nic nespouštět ani nezastavovat.
+        if (CallRecordingManager.isBusy()) return
 
         if (CallRecordingManager.isRecording()) {
             CallRecordingManager.stopRecording()
@@ -553,6 +558,20 @@ class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
         renderRecordIcon(recording)
         binding.callRecord.contentDescription =
             getString(if (recording) R.string.stop_call_recording else R.string.start_call_recording)
+
+        // Během startu a úklidu je tlačítko zakázané. Callback startu patří původní instanci
+        // aktivity, proto stav kontrolujeme opakovaně, dokud manager neskončí.
+        recBlinkHandler.removeCallbacks(recBusyTask)
+        if (CallRecordingManager.isBusy()) {
+            binding.callRecord.isEnabled = false
+            recBlinkHandler.postDelayed(recBusyTask, 300L)
+        } else {
+            binding.callRecord.isEnabled = true
+        }
+    }
+
+    private val recBusyTask = Runnable {
+        if (!isFinishing && !isDestroyed) updateRecordButton()
     }
 
     private fun toggleDialpadVisibility() {
@@ -651,7 +670,7 @@ class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
                 callerNumber.beVisible()
                 if (display.numberClickable) {
                     callerNumber.isClickable = true
-                    callerNumber.setOnClickListener { FakeActivity.start(applicationContext, display.webNumber)  }
+                    callerNumber.setOnClickListener { FakeActivity.start(applicationContext, display.webNumber, CallManager.getSpamSourceByCall(call) ) }
                 }
             } else {
                 callerNumber.beGone()
@@ -1070,14 +1089,51 @@ class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
 
     private fun updateCallContactInfo(call: Call?) {
         getCallContact(applicationContext, call) { contact ->
-            val avatar = if (!CallManager.isConference(call)) contact.photoUri else null
+            val isConference = CallManager.isConference(call)
+            val avatar = if (!isConference) contact.photoUri else null
+            val hasContact = contact.id in 1..Int.MAX_VALUE.toLong()
+            val canHaveNotes = !isConference
+
             runOnUiThread {
-                updateOtherPersonsInfo(contact, avatar, CallManager.isConference(call), call)
+                if (isFinishing || isDestroyed) return@runOnUiThread
+
+                binding.callNotes.beVisibleIf(canHaveNotes)
+                if (!canHaveNotes) clearNotes()
+                else if (!hasContact && !notesEditing) {          // neznámé číslo: prázdná poznámka
+                    notesLoaded = true
+                    notesContactId = 0L
+                    notesContactSource = null
+                    notesOriginal = ""
+                    setNotesText("")
+                }
+
+                updateOtherPersonsInfo(contact, avatar, isConference, call)
                 checkCalledSIMCard(call)
-                bIsUpdating = false
+            }
+
+            if (canHaveNotes && hasContact) {
+                val id = contact.id
+                val source = contact.source
+                ContactNotesHelper.getNotesAsync(applicationContext, id, source) { notes ->
+                    if (isFinishing || isDestroyed) return@getNotesAsync
+                    if (CallManager.getIdByCall(call) != sMyUUIDcall) return@getNotesAsync
+                    if (notesEditing) return@getNotesAsync
+                    if (notes == null) {
+                        notesLoaded = false
+                        notesOriginal = ""
+                        setNotesText("")
+                        return@getNotesAsync
+                    }
+                    notesLoaded = true
+                    notesContactId = id
+                    notesContactSource = source
+                    notesOriginal = notes
+                    setNotesText(notes)
+                }
             }
         }
     }
+
 
     private fun acceptCall() {
         CallManager.accept(sMyUUIDcall)
@@ -1139,6 +1195,7 @@ class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
 
     private fun endCall() {
         stopDialingAnimation()
+        rescueEditedNotes()
         CallManager.reject(sMyUUIDcall)
         sMyUUIDcall = ""
         sMyUUIDcallOverlay = ""
@@ -1169,10 +1226,12 @@ class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
     }
 
     private fun activityEnded(bFinish : Boolean = false) {
+        rescueEditedNotes()
         CallActivityUI.markDestroyed()
         isActivityEnded = true
         if (bFinish) safeFinishAndRemoveTask()
     }
+
     private fun safeFinishAndRemoveTask() {
         CallActivityUI.markDestroyed()
         try {
@@ -1423,6 +1482,9 @@ class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
         binding.dialpadWrapper.animate().cancel()
         binding.dialpadWrapper.alpha = 1f
         binding.dialpadWrapper.translationY = 0f
+        notesPanel.animate().cancel()
+        notesPanel.alpha = 1f
+        notesPanel.translationY = 0f
     }
 
     private fun resetUiState(conferenceIsOn : Boolean = false) = binding.apply {
@@ -1443,6 +1505,7 @@ class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
         controlsTwoCalls.beGone()
         // Dialpad
         dialpadWrapper.beGone()
+        if (!notesEditing) notesWrapper.root.beInvisible()
         // Buttons default
         callEnd.beGone()
         callerAvatar.beGone()
@@ -1456,6 +1519,8 @@ class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
     }
 
     private fun setVars() {
+
+        val previousCallId = sMyUUIDcall
 
         sMyListPosition = 0
         //sMyUUIDcall = ""
@@ -1478,6 +1543,8 @@ class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
                     ?: CallManager.getIdByCall(CallManager.getCallForUIblind())
                         .orEmpty()
         } //pokud je 5 tak necháváme co v proměnné sMyUUIDcall bylo
+
+        if (previousCallId.isNotBlank() && previousCallId != sMyUUIDcall) rescueEditedNotes()
 
         if (sMyUUIDcall.isBlank()) {
             activityEnded(true)
@@ -1618,5 +1685,175 @@ class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
     private fun stopDialingAnimation() {
         dialingRunning = false
         dialingHandler.removeCallbacks(dialingTask)
+    }
+
+    private fun toggleNotesVisibility() {
+        if (notesPanel.isVisible()) hideNotes() else showNotes()
+    }
+    private fun updateNotesDeleteVisibility() {
+        notesUi.notesDelete.beVisibleIf(notesEditing || notesUi.notesInput.value.isNotEmpty())
+    }
+
+    private fun setNotesText(text: String) {
+        notesUi.notesInput.setText(text)
+        updateNotesDeleteVisibility()
+    }
+
+    /** Read only = pole nelze fokusovat, takže se neukáže kurzor ani klávesnice. Text jde dál scrollovat. */
+    private fun setNotesEditable(editable: Boolean) {
+        notesEditing = editable
+        notesUi.notesInput.apply {
+            isFocusable = editable
+            isFocusableInTouchMode = editable
+            isCursorVisible = editable
+            if (editable) {
+                requestFocus()
+                setSelection(text?.length ?: 0)
+            } else {
+                clearFocus()
+            }
+        }
+        notesUi.notesEdit.apply {
+            setImageResource(if (editable) R.drawable.ic_save else R.drawable.ic_edit_file_inverse)
+            contentDescription = getString(if (editable) R.string.notes_save else R.string.notes_edit)
+        }
+        updateNotesDeleteVisibility()
+    }
+
+    private fun enterNotesEdit() {
+        setNotesEditable(true)
+        notesUi.notesInput.post { showKeyboard(notesUi.notesInput) }
+    }
+
+    private fun saveNotesNow() {
+
+        hideKeyboard()
+
+        if (!notesLoaded) return
+        val text = notesUi.notesInput.value
+
+        if (notesContactId == 0L) {          // neznámé číslo
+            saveNotesForUnknownNumber(text)
+            return
+        }
+
+        notesSaving = true
+        notesUi.notesEdit.isEnabled = false
+        ContactNotesHelper.saveNotesAsync(applicationContext, notesContactId, notesContactSource, text) { ok ->
+            notesSaving = false
+            if (isFinishing || isDestroyed) return@saveNotesAsync
+            notesUi.notesEdit.isEnabled = true
+            if (ok) {
+                notesOriginal = text
+                setNotesEditable(false)
+            } else {
+                toast(R.string.unknown_error_occurred)
+            }
+        }
+    }
+
+    private fun saveNotesForUnknownNumber(text: String) {
+        if (text.isNotBlank()) copyToClipboard(text)
+        setNotesText("")
+        setNotesEditable(false)
+    }
+
+    private fun deleteNotesNow() {
+
+        hideKeyboard()
+
+        val deletedText = notesUi.notesInput.value     // to, co uživatel právě vidí
+        val id = notesContactId
+
+        if (id == 0L) {                                // neznámé číslo, není co ukládat
+            if (deletedText.isNotBlank()) copyToClipboard(deletedText)
+            notesOriginal = ""
+            setNotesText("")
+            setNotesEditable(false)
+            return
+        }
+
+        ContactNotesHelper.saveNotesAsync(applicationContext, id, notesContactSource, "") { ok ->
+            if (isFinishing || isDestroyed) return@saveNotesAsync
+            if (ok) {
+                if (deletedText.isNotBlank()) copyToClipboard(deletedText)
+                notesOriginal = ""
+                setNotesText("")
+                setNotesEditable(false)
+            } else {
+                toast(R.string.unknown_error_occurred)
+            }
+        }
+    }
+
+    /** Neuložený text z editačního režimu zkopíruje do schránky a režim ukončí. Idempotentní. */
+    private fun rescueEditedNotes() {
+        if (!notesEditing || notesSaving) return
+        val text = notesUi.notesInput.value
+        if (text.isNotBlank() && text != notesOriginal) {
+            copyToClipboard(text)
+            }
+        setNotesText(notesOriginal)
+        setNotesEditable(false)
+    }
+
+    /** Neplatný kontakt nebo konference: žádná poznámka, žádné editování. */
+    private fun clearNotes() {
+        rescueEditedNotes()
+        notesContactId = 0L
+        notesContactSource = null
+        notesOriginal = ""
+        if (notesUi.notesInput.value.isNotEmpty()) setNotesText("")
+        if (notesPanel.isVisible()) hideNotes()
+    }
+
+    private fun hideNotes() {
+
+        hideKeyboard()
+
+        notesPanel.animate()
+            .withEndAction { notesPanel.beInvisible() }
+            .setInterpolator(AccelerateDecelerateInterpolator())
+            .setDuration(200L)
+            .alpha(0f)
+            .translationY(notesPanel.height.toFloat())
+            .start()
+
+        viewsUnderDialpad.forEach { (view, alpha) ->
+            view.run {
+                animate().withStartAction { beVisible() }.setInterpolator(OvershootInterpolator()).scaleX(1f).alpha(alpha).duration = 250L
+                animate().withStartAction { beVisible() }.setInterpolator(OvershootInterpolator()).scaleY(1f).alpha(alpha).duration = 250L
+            }
+        }
+    }
+
+    private fun showNotes() {
+        if (isQPlus()) notesUi.notesInput.verticalScrollbarThumbDrawable?.mutate()?.setTint(getProperPrimaryColor())
+        // bez načtené poznámky nejde editovat ani mazat, tlačítka zakážeme
+        val canEdit = notesContactId != 0L
+        notesUi.notesEdit.apply { isEnabled = canEdit; alpha = if (canEdit) 1f else LOWER_ALPHA }
+        notesUi.notesDelete.apply { isEnabled = canEdit; alpha = if (canEdit) 1f else LOWER_ALPHA }
+        updateNotesDeleteVisibility()
+
+        notesPanel.apply {
+            translationY = height.toFloat()
+            alpha = 0f
+            animate()
+                .withStartAction { beVisible() }
+                .setInterpolator(AccelerateDecelerateInterpolator())
+                .setDuration(200L)
+                .alpha(1f)
+                .translationY(0f)
+                .start()
+        }
+
+        viewsUnderDialpad.clear()
+        viewsUnderDialpad.addAll(findVisibleViewsUnderDialpad())
+        viewsUnderDialpad.forEach { (view, _) ->
+            view.run {
+                animate().scaleX(0f).alpha(0f).withEndAction { beGone() }.duration = 250L
+                animate().scaleY(0f).alpha(0f).withEndAction { beGone() }.duration = 250L
+            }
+        }
     }
 }

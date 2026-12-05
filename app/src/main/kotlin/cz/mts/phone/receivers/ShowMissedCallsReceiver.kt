@@ -16,9 +16,9 @@ class ShowMissedCallsReceiver : BroadcastReceiver() {
 
         val count = intent.getIntExtra(TelecomManager.EXTRA_NOTIFICATION_COUNT, -1)
         // count == 0 => Telecom oznamuje vymazání (cancelMissedCallsNotification apod.)
-        if (count == 0) {
-            MissedCallManager.clear(context)
-        }
+        //if (count == 0) {
+        //    MissedCallManager.clear(context)
+        //}
         // count > 0 záměrně ignorujeme: notifikaci už vytvořil CallService.onCallRemoved
     }
 }

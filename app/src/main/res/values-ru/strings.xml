@@ -2,6 +2,44 @@
 <resources>
     <string name="app_launcher_name">Телефон</string>
 
+    <string name="filter_blocked_numbers">Фильтр 🔍</string>
+    <string name="filter_blocked_numbers_helper_text">Введите номер, имя или их часть. Оставьте поле пустым, чтобы сбросить фильтр и показать все заблокированные номера.</string>
+    <string name="blocked_numbers_no_filter_results">Нет записей, соответствующих фильтру %1$s</string>
+    <string name="clear_blocked_numbers_filter">Сбросить фильтр</string>
+    <string name="unblock_number">Разблокировать номер</string>
+    <string name="block_number_success">Номер заблокирован</string>
+    <string name="block_number_fail">Ошибка, номер не был заблокирован</string>
+    <string name="unblock_number_success">Номер разблокирован</string>
+    <string name="unblock_number_fail">Ошибка, номер не был разблокирован</string>
+    <string name="numbers_blocked_ok">Заблокировано:</string>
+    <string name="numbers_unblocked_ok">Разблокировано:</string>
+    <string name="numbers_block_failed">Ошибка при блокировке:</string>
+    <string name="numbers_unblock_failed">Ошибка при разблокировке:</string>
+    <string name="unblock_confirmation">Вы уверены, что хотите разблокировать %s?</string>
+    <string name="contact_notes_save_changes">Сохранить изменения?</string>
+    <string name="contact_notes_save">Сохранить</string>
+    <string name="contact_notes_discard">Отменить</string>
+    <string name="contact_notes_delete_confirm">Вы уверены, что хотите удалить?</string>
+    <string name="contact_notes_title">Заметка к контакту</string>
+    <string name="notes_edit">Изменить заметку</string>
+    <string name="notes_save">Сохранить заметку</string>
+    <string name="notes_delete">Удалить заметку</string>
+    <string name="show_notes">Показать заметки</string>
+    <string name="hide_notes">Скрыть заметки</string>
+    <string name="quick_sms_sending">Отправка сообщения…</string>
+    <string name="quick_sms_waiting">Ожидание результата… %1$d с</string>
+    <string name="quick_sms_sent">SMS успешно отправлено</string>
+    <string name="quick_sms_failed">SMS не отправлено: %1$s</string>
+    <string name="quick_sms_emoji_ok">✅</string>
+    <string name="quick_sms_emoji_error">⚠️</string>
+    <string name="quick_sms_error_no_service">нет сигнала</string>
+    <string name="quick_sms_error_radio_off">радиомодуль выключен (режим полёта?)</string>
+    <string name="quick_sms_error_null_pdu">недопустимое сообщение</string>
+    <string name="quick_sms_error_generic">общая ошибка (баланс, SIM, сеть)</string>
+    <string name="quick_sms_error_code">код ошибки %1$d</string>
+    <string name="quick_sms_error_timeout">нет ответа от системы в течение %1$d с (SMS всё же могло быть отправлено)</string>
+
+
 <string name="scrcpy_missing_title">Отсутствует scrcpy-server</string>
 <string name="scrcpy_missing_message">Для записи звонков это приложение использует scrcpy-server-v%1$s с GitHub. Нажмите кнопку «Скачать», чтобы загрузить нужный файл, затем «Импорт». Ранее этот файл входил в состав приложения, но правила F-Droid запрещают загружать и добавлять бинарные файлы из интернета во время сборки.</string>
 <string name="scrcpy_missing_message_snack_bar">Запись звонков включена, но работать не будет, так как отсутствует файл scrcpy-server.jar</string>
@@ -66,7 +104,7 @@
 
 <string name="allow_record_calls">Разрешить запись звонков</string>
 <string name="call_recording_title">Запись звонков</string>
-<string name="call_recording_info">Уведомление о записи звонков:\n\nЗапись телефонных разговоров в некоторых странах или при определённых обстоятельствах может регулироваться законодательством, ограничениями или требованиями об уведомлении участников разговора либо получении их согласия.\n\nПеред использованием этой функции убедитесь, что её использование соответствует законам и другим правилам, действующим в вашей стране или в месте вашего нахождения.\n\nВы несёте полную ответственность за использование функции записи звонков, включая соблюдение всех применимых законодательных требований и получение необходимого согласия.\n\nРазработчик приложения не предоставляет юридических консультаций и не несёт ответственности за использование этой функции в нарушение действующего законодательства.\n\nИспользуя функцию записи звонков, вы подтверждаете, что прочитали и поняли это уведомление и принимаете его к сведению.\n\nЗапись осуществляется с помощью приложения Shizuku (moe.shizuku.privileged.api), которое можно скачать по адресу https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi\n\nМоё приложение «Телефон» запускает и останавливает Shizuku с помощью intent (moe.shizuku.privileged.api.START / STOP). Однако здесь необходимо ввести ключ авторизации Shizuku. Ключ можно найти после установки Shizuku, нажав Show intents в разделе Control Shizuku using automation apps.</string>
+<string name="call_recording_info">Уведомление о записи звонков:\n\nЗапись телефонных разговоров в некоторых странах или при определённых обстоятельствах может регулироваться законодательством, ограничениями или требованиями об уведомлении участников разговора либо получении их согласия.\n\nПеред использованием этой функции убедитесь, что её использование соответствует законам и другим правилам, действующим в вашей стране или в месте вашего нахождения.\n\nВы несёте полную ответственность за использование функции записи звонков, включая соблюдение всех применимых законодательных требований и получение необходимого согласия.\n\nРазработчик приложения не предоставляет юридических консультаций и не несёт ответственности за использование этой функции в нарушение действующего законодательства.\n\nИспользуя функцию записи звонков, вы подтверждаете, что прочитали и поняли это уведомление и принимаете его к сведению.\n\nЗапись осуществляется с помощью приложения Shizuku (moe.shizuku.privileged.api), которое можно скачать по адресу https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi\n </string>
 <string name="call_recording_agree">Я подтверждаю и соглашаюсь</string>
 <string name="call_recording_key_hint">Ключ авторизации Shizuku</string>
 <string name="call_recording_key_invalid">Недействительный ключ</string>
@@ -252,8 +290,8 @@
     <string name="choose_audio_route">Выберите аудиовыход</string>
     <string name="calling_blocked_number">Набранный вами номер заблокирован</string>
     <string name="speed_dial">Быстрый вызов</string>
-    <string name="speed_dial_title">🏍️ Быстрый набор</string>
-    <string name="manage_speed_dial">🏍️ Управление быстрым вызовом</string>
+    <string name="speed_dial_title">🥏 Быстрый набор</string>
+    <string name="manage_speed_dial">🥏 Управление быстрым вызовом</string>
     <string name="speed_dial_label">Нажмите на цифру, чтобы назначить ей контакт. Затем вы сможете быстро вызвать данный контакт длительным нажатием на выбранную цифру в номеронабирателе.</string>
     <string name="group_subsequent_calls">Группировать последующие вызовы с тем же номером в журнале вызовов</string>
     <string name="open_dialpad_by_default">По умолчанию открывать номеронабиратель при запуске приложения</string>

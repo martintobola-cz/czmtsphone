@@ -11,8 +11,13 @@ object CacheContacts {
 
     private val cachedContacts = ArrayList<Contact>()
 
-    // phoneNumber -> contactId
-    private val contactCacheSpeed = mutableMapOf<String, Int?>()
+    // phoneNumber -> contactId, nebo NO_CONTACT když číslo žádný kontakt nemá
+    // (záporný výsledek se musí pamatovat taky, jinak se pro neznámá čísla hledá pokaždé znovu)
+    private val contactCacheSpeed = HashMap<String, Int>()
+    private const val NO_CONTACT = Int.MIN_VALUE
+
+    // contactId -> Contact (aby se kontakt podle id nehledal lineárně)
+    private val contactsById = HashMap<Int, Contact>()
 
     // TRUE:
     // on create
@@ -49,6 +54,9 @@ object CacheContacts {
                 cachedContacts.clear()
                 cachedContacts.addAll(contacts)
                 contactCacheSpeed.clear()
+                contactsById.clear()
+                // při duplicitním id vyhrává první, stejně jako dřívější firstOrNull
+                cachedContacts.forEach { contactsById.putIfAbsent(it.id, it) }
                 bInvalidateCache = false
                 isLoading = false
             }
@@ -79,10 +87,13 @@ object CacheContacts {
     fun findContactByPhoneNumber(phoneNumber: String): Contact? {
         if (phoneNumber.isBlank()) return null
         return synchronized(this) {
-            val contactId = contactCacheSpeed.getOrPut(phoneNumber) {
-                cachedContacts.firstOrNull { it.doesHavePhoneNumber(phoneNumber) }?.id
+            val contactId = contactCacheSpeed[phoneNumber] ?: run {
+                val found = cachedContacts
+                    .firstOrNull { it.doesHavePhoneNumber(phoneNumber) }?.id ?: NO_CONTACT
+                contactCacheSpeed[phoneNumber] = found
+                found
             }
-            contactId?.let { id -> cachedContacts.firstOrNull { it.id == id } }
+            if (contactId == NO_CONTACT) null else contactsById[contactId]
         }
     }
 
@@ -94,7 +105,7 @@ object CacheContacts {
     fun findContactById(contactId: Int): Contact? {
         if (contactId <= 0) return null
         return synchronized(this) {
-            cachedContacts.firstOrNull { it.id == contactId }
+            contactsById[contactId]
         }
     }
 

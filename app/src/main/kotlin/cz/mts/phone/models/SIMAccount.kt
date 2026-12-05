@@ -4,7 +4,7 @@ import android.telecom.PhoneAccountHandle
 
 data class SIMAccount(
     val subscriptionId : Int,
-    val indexid: Int,
+    val indexid: Int,  //viz. getAvailableSIMCardLabels indexid je zvětšen o jedničku!!
     val handle: PhoneAccountHandle,
     val label: String,
     val phoneNumber: String,

@@ -118,6 +118,10 @@ open class BaseConfig(val context: Context) {
         get() = prefs.getInt(LAST_HANDLED_SHORTCUT_COLOR, 1)
         set(lastHandledShortcutColor) = prefs.edit().putInt(LAST_HANDLED_SHORTCUT_COLOR, lastHandledShortcutColor).apply()
 
+    var lastHandledShortcutSms: Boolean
+        get() = prefs.getBoolean(LAST_HANDLED_SHORTCUT_SMS, false)
+        set(value) = prefs.edit().putBoolean(LAST_HANDLED_SHORTCUT_SMS, value).apply()
+
     var appIconColor: Int
         get() = prefs.getInt(APP_ICON_COLOR, ContextCompat.getColor(context, R.color.default_app_icon_color))
         set(appIconColor) {
@@ -130,6 +134,10 @@ open class BaseConfig(val context: Context) {
         set(appNavBarColor) {
             prefs.edit().putInt(APP_NAVBAR_COLOR, appNavBarColor).apply()
         }
+
+    var smsIconVisible: Boolean
+        get() = prefs.getBoolean(SMS_ICON_VISIBLE, false)
+        set(smsIconVisible) = prefs.edit().putBoolean(SMS_ICON_VISIBLE, smsIconVisible).apply()
 
     var lastIconColor: Int
         get() = prefs.getInt(LAST_ICON_COLOR, ContextCompat.getColor(context, R.color.color_primary))
@@ -158,6 +166,14 @@ open class BaseConfig(val context: Context) {
         set(showNews) {
             prefs.edit().putInt(SHOWNEWS_MTS, showNews).apply()
         }
+
+    var autoDismissMissedCallNotification: Boolean
+        get() = prefs.getBoolean(AUTO_DISMISS_MISSED_CALL_NOTIFICATION, true)
+        set(value) = prefs.edit().putBoolean(AUTO_DISMISS_MISSED_CALL_NOTIFICATION, value).apply()
+
+    var disableThirdDialogButton: Boolean
+        get() = prefs.getBoolean(DISABLE_THIRD_DIALOG_BUTTON, false)
+        set(value) = prefs.edit().putBoolean(DISABLE_THIRD_DIALOG_BUTTON, value).apply()
 
     var hideNumberForSavedContact: Boolean
         get() = prefs.getBoolean(HIDE_NUMBER_FOR_SAVED_CONTACT, false)
@@ -566,6 +582,10 @@ open class BaseConfig(val context: Context) {
     var lastOutgoingCallNumberSim: Int
         get() = prefs.getInt(LAST_OUTGOING_CALL_NUMBER_SIM, 0)
         set(value) = prefs.edit().putInt(LAST_OUTGOING_CALL_NUMBER_SIM, value).apply()
+
+    var pinnedConversations: Set<String>
+        get() = prefs.getStringSet(PINNED_CONVERSATIONS, HashSet())!!
+        set(value) = prefs.edit().putStringSet(PINNED_CONVERSATIONS, value).apply()
 
     // ─── helpers ─────────────────────────────────────────────────────────────
 

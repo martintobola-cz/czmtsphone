@@ -2,6 +2,44 @@
 <resources>
 <string name="app_launcher_name">電話</string>
 
+    <string name="filter_blocked_numbers">フィルター 🔍</string>
+    <string name="filter_blocked_numbers_helper_text">番号、名前、またはその一部を入力してください。空欄にするとフィルターが解除され、ブロックした番号がすべて表示されます。</string>
+    <string name="blocked_numbers_no_filter_results">フィルター%1$sに一致する項目はありません</string>
+    <string name="clear_blocked_numbers_filter">フィルターを解除</string>
+    <string name="unblock_number">番号のブロックを解除</string>
+    <string name="block_number_success">番号をブロックしました</string>
+    <string name="block_number_fail">エラー：番号をブロックできませんでした</string>
+    <string name="unblock_number_success">番号のブロックを解除しました</string>
+    <string name="unblock_number_fail">エラー：番号のブロックを解除できませんでした</string>
+    <string name="numbers_blocked_ok">ブロック済み：</string>
+    <string name="numbers_unblocked_ok">ブロック解除済み：</string>
+    <string name="numbers_block_failed">ブロック中にエラーが発生しました：</string>
+    <string name="numbers_unblock_failed">ブロック解除中にエラーが発生しました：</string>
+    <string name="unblock_confirmation">%s のブロックを解除してもよろしいですか？</string>
+    <string name="contact_notes_save_changes">変更を保存しますか？</string>
+    <string name="contact_notes_save">保存</string>
+    <string name="contact_notes_discard">破棄</string>
+    <string name="contact_notes_delete_confirm">本当に削除しますか？</string>
+    <string name="contact_notes_title">連絡先メモ</string>
+    <string name="notes_edit">メモを編集</string>
+    <string name="notes_save">メモを保存</string>
+    <string name="notes_delete">メモを削除</string>
+    <string name="show_notes">メモを表示</string>
+    <string name="hide_notes">メモを非表示</string>
+    <string name="quick_sms_sending">メッセージを送信中…</string>
+    <string name="quick_sms_waiting">結果を待っています… %1$d 秒</string>
+    <string name="quick_sms_sent">SMSを送信しました</string>
+    <string name="quick_sms_failed">SMSを送信できませんでした：%1$s</string>
+    <string name="quick_sms_emoji_ok">✅</string>
+    <string name="quick_sms_emoji_error">⚠️</string>
+    <string name="quick_sms_error_no_service">圏外</string>
+    <string name="quick_sms_error_radio_off">無線がオフです（機内モード？）</string>
+    <string name="quick_sms_error_null_pdu">無効なメッセージ</string>
+    <string name="quick_sms_error_generic">一般的なエラー（残高、SIM、ネットワーク）</string>
+    <string name="quick_sms_error_code">エラーコード %1$d</string>
+    <string name="quick_sms_error_timeout">%1$d 秒以内にシステムからの応答がありません（SMSは送信された可能性があります）</string>
+
+
 <string name="scrcpy_missing_title">scrcpy-server がありません</string>
 <string name="scrcpy_missing_message">通話を録音するため、このアプリは GitHub の scrcpy-server-v%1$s を使用します。「ダウンロード」ボタンで必要なファイルをダウンロードし、続けて「インポート」を実行してください。以前はこのファイルがアプリに含まれていましたが、F-Droid のルールでは、ビルド中にインターネットからバイナリファイルをダウンロードして追加することが禁止されています。</string>
 <string name="scrcpy_missing_message_snack_bar">通話録音は有効ですが、scrcpy-server.jar ファイルがないため動作しません</string>
@@ -66,7 +104,7 @@
 
 <string name="allow_record_calls">通話録音を許可</string>
 <string name="call_recording_title">通話録音</string>
-<string name="call_recording_info">通話録音に関する注意事項:\n\n通話の録音は、国や状況によっては、法的規制や制限の対象となる場合があり、通話の相手方への通知や同意の取得が必要となる場合があります。\n\nこの機能を使用する前に、お住まいの国または地域で適用される法律およびその他の規則に適合していることをご確認ください。\n\n通話録音機能の使用方法（適用されるすべての法的義務の遵守や、必要な同意の取得を含む）については、すべてお客様ご自身が責任を負うものとします。\n\nアプリ開発者は法的助言を提供するものではなく、適用法令に違反してこの機能が使用された場合について一切の責任を負いません。\n\n通話録音機能を使用することにより、お客様はこの注意事項を読み、理解し、承諾したものとみなされます。\n\n録音には Shizuku アプリ（moe.shizuku.privileged.api）を使用します。次のURLからダウンロードできます: https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi\n\nこの電話アプリは、インテント（moe.shizuku.privileged.api.START / STOP）を使って Shizuku を起動・停止します。ただし、ここで Shizuku の認証キーを入力する必要があります。キーは Shizuku をインストール後、「自動化アプリで Shizuku を制御」セクションの「インテントを表示」をタップすると確認できます。</string>
+<string name="call_recording_info">通話録音に関する注意事項:\n\n通話の録音は、国や状況によっては、法的規制や制限の対象となる場合があり、通話の相手方への通知や同意の取得が必要となる場合があります。\n\nこの機能を使用する前に、お住まいの国または地域で適用される法律およびその他の規則に適合していることをご確認ください。\n\n通話録音機能の使用方法（適用されるすべての法的義務の遵守や、必要な同意の取得を含む）については、すべてお客様ご自身が責任を負うものとします。\n\nアプリ開発者は法的助言を提供するものではなく、適用法令に違反してこの機能が使用された場合について一切の責任を負いません。\n\n通話録音機能を使用することにより、お客様はこの注意事項を読み、理解し、承諾したものとみなされます。\n\n録音には Shizuku アプリ（moe.shizuku.privileged.api）を使用します。次のURLからダウンロードできます: https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi\n </string>
 <string name="call_recording_agree">理解し、同意します</string>
 <string name="call_recording_key_hint">Shizuku 認証キー</string>
 <string name="call_recording_key_invalid">キーが無効です</string>
@@ -272,8 +310,8 @@
 <string name="call_notification_channel_high_priority">通話の状態（重要度: 高）</string>
 <string name="other_info_notification_channel">アップデートなどのお知らせ</string>
 
-<string name="speed_dial_title">🏍️ スピードダイヤル</string>
-<string name="manage_speed_dial">🏍️ スピードダイヤル</string>
+<string name="speed_dial_title">🥏 スピードダイヤル</string>
+<string name="manage_speed_dial">🥏 スピードダイヤル</string>
 <string name="speed_dial_label">番号をタップして連絡先を割り当てます。割り当てた連絡先には、ダイヤルパッドで該当の番号を長押しすると素早く発信できます。</string>
 
 <string name="group_subsequent_calls">通話履歴で同じ番号への連続した通話をまとめる</string>

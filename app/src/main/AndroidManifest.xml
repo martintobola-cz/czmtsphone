@@ -3,12 +3,20 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:installLocation="auto">
 
-    <uses-permission android:name="android.permission.READ_PRIVILEGED_PHONE_STATE" />
-    <uses-permission android:name="android.permission.CALL_PRIVILEGED" />
+    <uses-feature
+        android:name="android.hardware.telephony"
+        android:required="true" />
+    <uses-permission android:name="android.telecom.action.CONFIGURE_PHONE_ACCOUNT" />
+    <!-- Telefon -->
+    <uses-permission android:name="android.permission.READ_PRIVILEGED_PHONE_STATE"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.CALL_PRIVILEGED"
+        tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.WRITE_CONTACTS" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
-    <uses-permission android:name="android.permission.READ_BASIC_PHONE_STATE"/>
+    <uses-permission android:name="android.permission.READ_BASIC_PHONE_STATE" />
+    <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <uses-permission android:name="android.permission.WRITE_CALL_LOG" />
@@ -19,23 +27,29 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <uses-permission android:name="android.telecom.action.CONFIGURE_PHONE_ACCOUNT" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.READ_SYNC_SETTINGS" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+
+    <!-- SMS / MMS (výchozí SMS aplikace) -->
     <uses-permission android:name="android.permission.SEND_SMS" />
 
+    <!--<uses-permission android:name="android.permission.READ_SMS" /> -->
+    <!--<uses-permission android:name="android.permission.RECEIVE_SMS" /> -->
+    <!--<uses-permission android:name="android.permission.RECEIVE_MMS" /> -->
+    <!--<uses-permission android:name="android.permission.RECEIVE_WAP_PUSH" /> -->
+    <!--<uses-permission android:name="android.permission.WRITE_SMS" /> -->
 
     <queries>
         <!-- Required for loading contact accounts -->
         <intent>
             <action android:name="android.accounts.AccountAuthenticator" />
         </intent>
-        <package android:name="callfilter.app"/>
-        <package android:name="cz.mts.callfilter"/>
-        <package android:name="moe.shizuku.privileged.api"/>
+        <package android:name="callfilter.app" />
+        <package android:name="cz.mts.callfilter" />
+        <package android:name="moe.shizuku.privileged.api" />
     </queries>
 
     <application
@@ -46,6 +60,8 @@
         android:label="@string/app_launcher_name"
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/AppTheme">
+
+        <!-- ============================ TELEFON ============================ -->
 
         <activity
             android:name=".activities.SplashActivity"
@@ -78,17 +94,27 @@
             android:exported="false"
             android:parentActivityName=".activities.SettingsActivity" />
 
-        <activity android:name=".activities.AvatarSettingsActivity"
+        <activity
+            android:name=".activities.AvatarSettingsActivity"
             android:configChanges="orientation"
             android:exported="false"
             android:label="@string/avatar_settings"
             android:parentActivityName=".activities.MainActivity" />
 
-        <activity android:name=".activities.FakeActivity"
-            android:exported="false"
-            android:excludeFromRecents="true"
-            android:noHistory="true"
+        <activity
+            android:name=".activities.FakeActivity"
             android:configChanges="orientation|screenSize"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:theme="@style/Theme.Transparent" />
+
+        <activity
+            android:name=".activities.QuickSmsActivity"
+            android:configChanges="orientation|screenSize"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
             android:theme="@style/Theme.Transparent" />
 
         <activity
@@ -116,7 +142,7 @@
             android:configChanges="orientation"
             android:exported="false"
             android:label=""
-            android:parentActivityName=".activities.MainActivity"/>
+            android:parentActivityName=".activities.MainActivity" />
 
         <activity
             android:name=".activities.ManageBlockedNumbersActivity"
@@ -173,7 +199,8 @@
             android:label="@string/about"
             android:parentActivityName=".activities.MainActivity" />
 
-        <activity android:name=".activities.ShizukuAuthKeyActivity"
+        <activity
+            android:name=".activities.ShizukuAuthKeyActivity"
             android:configChanges="orientation"
             android:exported="false"
             android:label="@string/call_recording_title"
@@ -181,9 +208,9 @@
 
         <activity
             android:name=".activities.DialpadActivity"
-            android:launchMode="singleTop"
             android:exported="true"
             android:label="@string/dialpad"
+            android:launchMode="singleTop"
             android:parentActivityName=".activities.MainActivity"
             android:screenOrientation="portrait"
             android:windowSoftInputMode="stateHidden">
@@ -207,7 +234,6 @@
                 <data android:scheme="tel" />
             </intent-filter>
 
-
             <intent-filter>
                 <action android:name="com.samsung.contacts.action.CALL_PRIVILEGED" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -219,7 +245,6 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="tel" />
             </intent-filter>
-
         </activity>
 
         <activity
@@ -275,19 +300,20 @@
             android:exported="false" />
 
         <receiver
-    android:name=".receivers.BlockedCallDismissReceiver"
-    android:enabled="true"
-    android:exported="false" />
+            android:name=".receivers.BlockedCallDismissReceiver"
+            android:enabled="true"
+            android:exported="false" />
 
+        <receiver
+            android:name=".receivers.ShowMissedCallsReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.telecom.action.SHOW_MISSED_CALLS_NOTIFICATION" />
+            </intent-filter>
+        </receiver>
 
-<receiver
-    android:name=".receivers.ShowMissedCallsReceiver"
-    android:enabled="true"
-    android:exported="true">
-    <intent-filter>
-        <action android:name="android.telecom.action.SHOW_MISSED_CALLS_NOTIFICATION" />
-    </intent-filter>
-</receiver>
+        <!-- ===================== TELEFON: barevné ikony ===================== -->
 
         <activity-alias
             android:name=".activities.SplashActivity.Red"
@@ -492,6 +518,7 @@
             android:icon="@mipmap/ic_launcher_orange"
             android:roundIcon="@mipmap/ic_launcher_orange"
             android:targetActivity=".activities.SplashActivity">
+
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -554,13 +581,385 @@
             </intent-filter>
         </activity-alias>
 
-<provider
-    android:name="rikka.shizuku.ShizukuProvider"
-    android:authorities="${applicationId}.shizuku"
-    android:multiprocess="false"
-    android:enabled="true"
-    android:exported="true"
-    android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+        <!-- ============================== SMS ============================== -->
+
+        <!-- Cíl pro aliasy launcheru; sám nemá LAUNCHER filtr (ikony řeší aliasy níže) -->
+        <activity
+            android:name=".activities.SmsMainActivity"
+            android:configChanges="orientation"
+            android:exported="true"
+            android:label="@string/sms_app_name"
+            android:launchMode="singleTask"
+            android:taskAffinity="${applicationId}.sms">
+
+            <!-- výchozí SMS aplikace: systém otevírá přes kategorii APP_MESSAGING -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.APP_MESSAGING" />
+            </intent-filter>
+        </activity>
+
+        <!-- Konverzace + composer; zároveň cíl pro SENDTO/SEND z jiných aplikací -->
+        <activity
+            android:name=".activities.ThreadActivity"
+            android:configChanges="orientation"
+            android:exported="true"
+            android:label="@string/sms_app_name"
+            android:parentActivityName=".activities.SmsMainActivity"
+            android:taskAffinity="${applicationId}.sms"
+            android:windowSoftInputMode="adjustResize">
+
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SENDTO" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="sms" />
+                <data android:scheme="smsto" />
+                <data android:scheme="mms" />
+                <data android:scheme="mmsto" />
+            </intent-filter>
+
+            <!-- sdílení textu/obrázků z jiných aplikací -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
+
+        <receiver
+            android:name=".receivers.SmsReceiver"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SMS_DELIVER" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".receivers.MmsReceiver"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_WAP_PUSH">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.WAP_PUSH_DELIVER" />
+                <data android:mimeType="application/vnd.wap.mms-message" />
+            </intent-filter>
+        </receiver>
+
+        <service
+            android:name=".services.HeadlessSmsSendService"
+            android:exported="true"
+            android:permission="android.permission.SEND_RESPOND_VIA_MESSAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.RESPOND_VIA_MESSAGE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="sms" />
+                <data android:scheme="smsto" />
+                <data android:scheme="mms" />
+                <data android:scheme="mmsto" />
+            </intent-filter>
+        </service>
+
+        <!-- ======================= SMS: barevné ikony ======================= -->
+
+        <activity-alias
+            android:name=".activities.SmsMainActivity.Red"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_sms_red"
+            android:roundIcon="@mipmap/ic_launcher_sms_red"
+            android:label="@string/sms_app_name"
+            android:targetActivity=".activities.SmsMainActivity">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".activities.SmsMainActivity.Pink"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_sms_pink"
+            android:roundIcon="@mipmap/ic_launcher_sms_pink"
+            android:label="@string/sms_app_name"
+            android:targetActivity=".activities.SmsMainActivity">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".activities.SmsMainActivity.Purple"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_sms_purple"
+            android:roundIcon="@mipmap/ic_launcher_sms_purple"
+            android:label="@string/sms_app_name"
+            android:targetActivity=".activities.SmsMainActivity">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".activities.SmsMainActivity.Deep_purple"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_sms_deep_purple"
+            android:roundIcon="@mipmap/ic_launcher_sms_deep_purple"
+            android:label="@string/sms_app_name"
+            android:targetActivity=".activities.SmsMainActivity">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".activities.SmsMainActivity.Indigo"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_sms_indigo"
+            android:roundIcon="@mipmap/ic_launcher_sms_indigo"
+            android:label="@string/sms_app_name"
+            android:targetActivity=".activities.SmsMainActivity">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".activities.SmsMainActivity.Blue"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_sms_blue"
+            android:roundIcon="@mipmap/ic_launcher_sms_blue"
+            android:label="@string/sms_app_name"
+            android:targetActivity=".activities.SmsMainActivity">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".activities.SmsMainActivity.Light_blue"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_sms_light_blue"
+            android:roundIcon="@mipmap/ic_launcher_sms_light_blue"
+            android:label="@string/sms_app_name"
+            android:targetActivity=".activities.SmsMainActivity">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".activities.SmsMainActivity.Cyan"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_sms_cyan"
+            android:roundIcon="@mipmap/ic_launcher_sms_cyan"
+            android:label="@string/sms_app_name"
+            android:targetActivity=".activities.SmsMainActivity">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".activities.SmsMainActivity.Teal"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_sms_teal"
+            android:roundIcon="@mipmap/ic_launcher_sms_teal"
+            android:label="@string/sms_app_name"
+            android:targetActivity=".activities.SmsMainActivity">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".activities.SmsMainActivity.Green"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_sms_green"
+            android:roundIcon="@mipmap/ic_launcher_sms_green"
+            android:label="@string/sms_app_name"
+            android:targetActivity=".activities.SmsMainActivity">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".activities.SmsMainActivity.Light_green"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_sms_light_green"
+            android:roundIcon="@mipmap/ic_launcher_sms_light_green"
+            android:label="@string/sms_app_name"
+            android:targetActivity=".activities.SmsMainActivity">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".activities.SmsMainActivity.Lime"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_sms_lime"
+            android:roundIcon="@mipmap/ic_launcher_sms_lime"
+            android:label="@string/sms_app_name"
+            android:targetActivity=".activities.SmsMainActivity">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".activities.SmsMainActivity.Yellow"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_sms_yellow"
+            android:roundIcon="@mipmap/ic_launcher_sms_yellow"
+            android:label="@string/sms_app_name"
+            android:targetActivity=".activities.SmsMainActivity">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".activities.SmsMainActivity.Amber"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_sms_amber"
+            android:roundIcon="@mipmap/ic_launcher_sms_amber"
+            android:label="@string/sms_app_name"
+            android:targetActivity=".activities.SmsMainActivity">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".activities.SmsMainActivity.Orange"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_sms_orange"
+            android:roundIcon="@mipmap/ic_launcher_sms_orange"
+            android:label="@string/sms_app_name"
+            android:targetActivity=".activities.SmsMainActivity">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".activities.SmsMainActivity.Deep_orange"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_sms_deep_orange"
+            android:roundIcon="@mipmap/ic_launcher_sms_deep_orange"
+            android:label="@string/sms_app_name"
+            android:targetActivity=".activities.SmsMainActivity">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".activities.SmsMainActivity.Brown"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_sms_brown"
+            android:roundIcon="@mipmap/ic_launcher_sms_brown"
+            android:label="@string/sms_app_name"
+            android:targetActivity=".activities.SmsMainActivity">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".activities.SmsMainActivity.Blue_grey"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_sms_blue_grey"
+            android:roundIcon="@mipmap/ic_launcher_sms_blue_grey"
+            android:label="@string/sms_app_name"
+            android:targetActivity=".activities.SmsMainActivity">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".activities.SmsMainActivity.Grey_black"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_sms_grey_black"
+            android:roundIcon="@mipmap/ic_launcher_sms_grey_black"
+            android:label="@string/sms_app_name"
+            android:targetActivity=".activities.SmsMainActivity">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- ============================ OSTATNÍ ============================ -->
+
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:enabled="true"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
     </application>
 </manifest>

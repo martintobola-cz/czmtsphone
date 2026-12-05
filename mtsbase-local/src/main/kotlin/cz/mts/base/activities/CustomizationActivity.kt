@@ -101,6 +101,7 @@ class CustomizationActivity : BaseSimpleActivity() {
         updateHeaderColors(accent)
         setupColorsPickers()          // kolečka s barvami
         updateDynamicThemeVisibility() // přebarví switche a náhled dynamických barev
+        updateSIM12ColorVisibility()
     }
 
 
@@ -291,12 +292,9 @@ class CustomizationActivity : BaseSimpleActivity() {
             baseConfig.customBackgroundColor = defaultBackground
             baseConfig.customPrimaryColor = defaultPrimary
             baseConfig.customNavBarColor = defaultNavBar
-            baseConfig.customSIM1Color = defaultSIM1
-            baseConfig.customSIM2Color = defaultSIM2
             baseConfig.customAccentColor = defaultPrimary
             baseConfig.customAppIconColor = defaultAppIcon
             baseConfig.customThemeInitialized = true
-            baseConfig.useCustomSimColor = false
             baseConfig.customPopupMenuTextColor = defaultPopupMenuText
             baseConfig.customPopupMenuBackgroundColor = defaultPopupMenuBackground
         } else {
@@ -308,9 +306,6 @@ class CustomizationActivity : BaseSimpleActivity() {
                 baseConfig.customAccentColor = curAccentColor
                 baseConfig.customAppIconColor = curAppIconColor
                 baseConfig.customNavBarColor = curNavBarColor
-                baseConfig.customSIM1Color = curSIM1Color
-                baseConfig.customSIM2Color = curSIM2Color
-                baseConfig.useCustomSimColor = curUseCustomSimColor
                 baseConfig.customPopupMenuTextColor = curPopupMenuTextColor
                 baseConfig.customPopupMenuBackgroundColor = curPopupMenuBackgroundColor
                 baseConfig.customThemeInitialized = true
@@ -318,12 +313,6 @@ class CustomizationActivity : BaseSimpleActivity() {
 
             if (baseConfig.customNavBarColor == 0)
                 baseConfig.customNavBarColor = defaultNavBar
-
-            if (baseConfig.customSIM1Color == 0)
-                baseConfig.customSIM1Color = defaultSIM1
-
-            if (baseConfig.customSIM2Color == 0)
-                baseConfig.customSIM2Color = defaultSIM2
         }
     }
 
@@ -408,9 +397,6 @@ class CustomizationActivity : BaseSimpleActivity() {
                 curNavBarColor = baseConfig.customNavBarColor
                 curPopupMenuTextColor = baseConfig.customPopupMenuTextColor
                 curPopupMenuBackgroundColor = baseConfig.customPopupMenuBackgroundColor
-                curSIM1Color = baseConfig.customSIM1Color
-                curSIM2Color = baseConfig.customSIM2Color
-                curUseCustomSimColor = baseConfig.useCustomSimColor
                 setTheme(getThemeId(curPrimaryColor))
                 updateMenuItemColors(binding.customizationToolbar.menu, curPrimaryColor)
                 setupTopAppBarWithBackPrompt(curPrimaryColor)
@@ -424,9 +410,6 @@ class CustomizationActivity : BaseSimpleActivity() {
                 baseConfig.customPopupMenuTextColor = curPopupMenuTextColor
                 baseConfig.customPopupMenuBackgroundColor = curPopupMenuBackgroundColor
                 baseConfig.customNavBarColor = curNavBarColor
-                baseConfig.customSIM1Color = curSIM1Color
-                baseConfig.customSIM2Color = curSIM2Color
-                baseConfig.useCustomSimColor = curUseCustomSimColor
             }
         } else {
             val theme = predefinedThemes[notSavedThemeId] ?: predefinedThemes[THEME_LIGHT]!!
@@ -528,6 +511,9 @@ class CustomizationActivity : BaseSimpleActivity() {
 
     private fun applyThemeAndRestart() {
         baseConfig.apply {
+            useCustomSimColor = curUseCustomSimColor
+            customSIM1Color = curSIM1Color
+            customSIM2Color = curSIM2Color
             textColor = curTextColor
             backgroundColor = curBackgroundColor
             primaryColor = curPrimaryColor
@@ -580,11 +566,8 @@ class CustomizationActivity : BaseSimpleActivity() {
         curNavBarColor = if (savedThemeId == THEME_CUSTOM) baseConfig.navBarColor
         else curBackgroundColor
 
-        curSIM1Color = if (savedThemeId == THEME_CUSTOM) baseConfig.customSIM1Color
-        else curPrimaryColor
-
-        curSIM2Color = if (savedThemeId == THEME_CUSTOM) baseConfig.customSIM2Color
-        else curPrimaryColor
+        curSIM1Color = baseConfig.customSIM1Color.takeIf { it != 0 } ?: curPrimaryColor
+        curSIM2Color = baseConfig.customSIM2Color.takeIf { it != 0 } ?: curPrimaryColor
 
         if (curAccentColor == 0) curAccentColor = curPrimaryColor
     }
@@ -675,14 +658,6 @@ class CustomizationActivity : BaseSimpleActivity() {
         binding.customizationPopupMenuTextColorLabel.text = getString(R.string.customization_popup_menu_text_color_label)
     }
 
-    private fun updateSIM12ColorVisibility() {
-        binding.customizationSim1ColorHolder.beVisibleIf(notSavedThemeId == THEME_CUSTOM && curUseCustomSimColor)
-        binding.customizationSim2ColorHolder.beVisibleIf(notSavedThemeId == THEME_CUSTOM && curUseCustomSimColor)
-        binding.customizationSim1ColorLabel.text = getString(R.string.customization_sim1_color_label)
-        binding.customizationSim2ColorLabel.text = getString(R.string.customization_sim2_color_label)
-        setupCustomizeSimColors()
-    }
-
     private fun handleAccentColorLayout() {
         binding.customizationAccentColorHolder.beVisibleIf(
             beVisible = notSavedThemeId == THEME_WHITE
@@ -720,26 +695,19 @@ class CustomizationActivity : BaseSimpleActivity() {
 
     private fun pickSIM1Color() {
         ColorPickerDialog(this, curSIM1Color) { wasPositivePressed, color ->
-            if (wasPositivePressed) {
-                if (hasColorChanged(curSIM1Color, color)) {
-                    ensureCustomTheme()
-                    setCurrentSIM1Color(color)
-                    colorChanged()
-                    updateColorTheme()
-                }
+            if (wasPositivePressed && hasColorChanged(curSIM1Color, color)) {
+                setCurrentSIM1Color(color)
+                colorChanged()
             }
         }
     }
 
     private fun pickSIM2Color() {
         ColorPickerDialog(this, curSIM2Color) { wasPositivePressed, color ->
-            if (wasPositivePressed) {
-                if (hasColorChanged(curSIM2Color, color)) {
-                    ensureCustomTheme()
-                    setCurrentSIM2Color(color)
-                    colorChanged()
-                    updateColorTheme()
-                }            }
+            if (wasPositivePressed && hasColorChanged(curSIM2Color, color)) {
+                setCurrentSIM2Color(color)
+                colorChanged()
+            }
         }
     }
 
@@ -906,11 +874,10 @@ class CustomizationActivity : BaseSimpleActivity() {
     }
 
     private fun setupCustomizeSimColors() {
-
         tintSwitch(binding.settingsUseCustomSimColor)
 
         binding.apply {
-            settingsUseCustomSimColorHolder.beVisibleIf(notSavedThemeId == THEME_CUSTOM)
+            settingsUseCustomSimColorHolder.beVisibleIf(true) // všechna témata
 
             settingsUseCustomSimColor.isChecked = curUseCustomSimColor
             settingsUseCustomSimColorHolder.setOnClickListener {
@@ -919,9 +886,16 @@ class CustomizationActivity : BaseSimpleActivity() {
                 hasUnsavedChanges = true
                 refreshMenuItems()
                 updateSIM12ColorVisibility()
-
             }
         }
+    }
+
+    private fun updateSIM12ColorVisibility() {
+        binding.customizationSim1ColorHolder.beVisibleIf(curUseCustomSimColor)
+        binding.customizationSim2ColorHolder.beVisibleIf(curUseCustomSimColor)
+        binding.customizationSim1ColorLabel.text = getString(R.string.customization_sim1_color_label)
+        binding.customizationSim2ColorLabel.text = getString(R.string.customization_sim2_color_label)
+        setupCustomizeSimColors()
     }
 
     private fun updateDynamicThemeVisibility() {

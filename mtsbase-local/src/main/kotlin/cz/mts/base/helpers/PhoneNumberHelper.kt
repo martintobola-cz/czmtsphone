@@ -21,7 +21,6 @@ object PhoneNumberHelper {
     private val parseCache = LruCache<String, Phonenumber.PhoneNumber>(200)
     private const val NONE = "\u0000"
     private const val GLOBE = "🌐"                                   // NOVÉ
-    private val locationCache = LruCache<String, String>(200)
     private val flagCache = LruCache<String, String>(300)           // NOVÉ
     private val phoneCache = LruCache<String, String>(100)
 
@@ -102,8 +101,6 @@ object PhoneNumberHelper {
     }
 
     /**
-     * 1) Geolokace + vlajka
-     *
      * @param region země SIM, přes kterou hovor jde (viz Context.getCallRegion()). Určuje, jak se vyloží číslo
      *               v národním formátu (602123456, 0905123456) nebo s mezinárodní předvolbou 00. U čísla s "+"
      *               nehraje roli. null = region z jazyka telefonu (nespolehlivé, jako dosud).
@@ -127,8 +124,9 @@ object PhoneNumberHelper {
      * Vrací "" pro: lokální čísla (dle SIM), servisní kódy, neplatná a nerozpoznatelná čísla.
      * Vrací 🌐 pro negeografická čísla (+800, +882...), jinak vlajku země.
      */
-    fun getFlagForUI(number: String?, simIndex: Int): String {
-        val simRegion = normalizeRegionOrNull(MySIMcountryISO.getISO(simIndex)) ?: return ""
+    fun getFlagForRecents(number: String?, simRegionX: String): String {
+
+        val simRegion = simRegionX.ifBlank { defaultRegion }
 
         // 1) levný textový filtr, drtivá většina (lokálních) čísel skončí tady
         val intl = toInternationalOrNull(number, simRegion) ?: return ""
@@ -214,6 +212,7 @@ object PhoneNumberHelper {
      *
      * Na rozdíl od normalizeNumberE164() tedy nikdy nevrací "číslice jako fallback".
      */
+    //použito jen pro blokování a také pro nahlášení spamu z recentcalls
     fun toE164OrNull(number: String?, region: String? = null): String? {
         val raw = number?.trim()
         if (raw.isNullOrEmpty()) return null
@@ -242,7 +241,7 @@ object PhoneNumberHelper {
         return result
     }
 
-    /** 3) E.164 s fallback region a volitelným formátováním */
+      //použito pouze pro funkcionalitu blokování čísel !!!
       fun normalizeNumberE164(
         numberIN: String?,
         isoCountry: String? = null,
@@ -281,46 +280,10 @@ object PhoneNumberHelper {
         return result
     }
 
-    /** 4) Bezpečná geolokace pro UI */
-    fun getLocationSafeForUI(number: String?, simIndex: Int): String {
-        if (number.isNullOrBlank()) return ""
-
-        val inputISO = MySIMcountryISO.getISO(simIndex)
-        val inputRegion = inputISO.takeIf { it.length == 2 } //?: defaultRegion
-        if (inputRegion == null) return ""
-
-        val normalized = normalizeDigitsOnly(number)
-        if (normalized.isBlank() || normalized.length < 4) return ""
-
-        // NOVÉ: levný filtr, lokální čísla skončí bez parseru a bez cache
-        val simRegion = normalizeRegionOrNull(inputRegion) ?: return ""
-        if (toInternationalOrNull(normalized, simRegion) == null) return ""
-
-        val cacheKey = "$normalized|$inputRegion|${locale.toLanguageTag()}"
-        locationCache.get(cacheKey)?.let { return if (it == NONE) "" else it }
-
-        val parsed = parseNumber(normalized, inputRegion) ?: run {
-            locationCache.put(cacheKey, NONE)
-            return ""
-        }
-
-        val region = phoneUtil.getRegionCodeForNumber(parsed)
-        if (region.isNullOrBlank() || region.equals(inputRegion, ignoreCase = true)) {
-            locationCache.put(cacheKey, NONE)
-            return ""
-        }
-
-        val description = geocoder.getDescriptionForNumber(parsed, locale)
-        if (description.isNullOrBlank()) {
-            locationCache.put(cacheKey, NONE)
-            return ""
-        }
-
-        locationCache.put(cacheKey, description)
-        return description
-    }
 
     /** Rychlá shoda čísel (EXACT/NSN) */
+    //nevýhoda tohoto řešení je že číslo bez předvolby (např. 123456) vyjde pozitivně s libovolnou nmezinárodní předvolbou (+420123456, +421123456...) !!!
+    //bylo by lepší před porovnáním doplnit i region pro čísla bez + na začátku -> phoneUtil.parse("123 456", "CZ")
     fun areSamePhoneNumber(a: String?, b: String?): Boolean {
         if (a.isNullOrBlank() || b.isNullOrBlank()) return false
         return try {
@@ -332,13 +295,6 @@ object PhoneNumberHelper {
         } catch (_: Exception) { false }
     }
 
-    /** Text obsahuje číslo */
-    fun containsNumber(text: String?, number: String?): Boolean {
-        if (text.isNullOrBlank() || number.isNullOrBlank()) return false
-        val t = normalizeDigitsOnly(text)
-        val n = normalizeDigitsOnly(number)
-        return t.contains(n)
-    }
 
     fun isPhoneNumber(sString: String, isoCountry: String? = null): Boolean {
         if ((sString.isBlank()) || (sString.length < 4))  return false

@@ -2,6 +2,44 @@
 <resources>
     <string name="app_launcher_name">Telefon</string>
 
+    <string name="filter_blocked_numbers">Filtru 🔍</string>
+    <string name="filter_blocked_numbers_helper_text">Introduceți numărul, numele sau o parte din ele. Lăsați câmpul gol pentru a șterge filtrul și a vedea toate numerele blocate.</string>
+    <string name="blocked_numbers_no_filter_results">Nicio intrare nu corespunde filtrului %1$s</string>
+    <string name="clear_blocked_numbers_filter">Șterge filtrul</string>
+    <string name="unblock_number">Deblochează numărul</string>
+    <string name="block_number_success">Număr blocat</string>
+    <string name="block_number_fail">Eroare, numărul nu a fost blocat</string>
+    <string name="unblock_number_success">Număr deblocat</string>
+    <string name="unblock_number_fail">Eroare, numărul nu a fost deblocat</string>
+    <string name="numbers_blocked_ok">Blocate:</string>
+    <string name="numbers_unblocked_ok">Deblocate:</string>
+    <string name="numbers_block_failed">Eroare la blocare:</string>
+    <string name="numbers_unblock_failed">Eroare la deblocare:</string>
+    <string name="unblock_confirmation">Sigur doriți să deblocați %s?</string>
+    <string name="contact_notes_save_changes">Salvați modificările?</string>
+    <string name="contact_notes_save">Salvează</string>
+    <string name="contact_notes_discard">Renunță</string>
+    <string name="contact_notes_delete_confirm">Sigur doriți să ștergeți?</string>
+    <string name="contact_notes_title">Notă de contact</string>
+    <string name="notes_edit">Editează nota</string>
+    <string name="notes_save">Salvează nota</string>
+    <string name="notes_delete">Șterge nota</string>
+    <string name="show_notes">Afișează notele</string>
+    <string name="hide_notes">Ascunde notele</string>
+    <string name="quick_sms_sending">Se trimite mesajul…</string>
+    <string name="quick_sms_waiting">Se așteaptă rezultatul… %1$d s</string>
+    <string name="quick_sms_sent">SMS trimis cu succes</string>
+    <string name="quick_sms_failed">SMS-ul nu a fost trimis: %1$s</string>
+    <string name="quick_sms_emoji_ok">✅</string>
+    <string name="quick_sms_emoji_error">⚠️</string>
+    <string name="quick_sms_error_no_service">fără semnal</string>
+    <string name="quick_sms_error_radio_off">radioul este oprit (mod avion?)</string>
+    <string name="quick_sms_error_null_pdu">mesaj invalid</string>
+    <string name="quick_sms_error_generic">eroare generică (credit, SIM, rețea)</string>
+    <string name="quick_sms_error_code">cod de eroare %1$d</string>
+    <string name="quick_sms_error_timeout">niciun răspuns de la sistem în %1$d s (SMS-ul ar fi putut fi totuși trimis)</string>
+
+
 <string name="scrcpy_missing_title">Lipsește scrcpy-server</string>
 <string name="scrcpy_missing_message">Pentru înregistrarea apelurilor, această aplicație folosește scrcpy-server-v%1$s de pe GitHub. Utilizați butonul Descarcă pentru a descărca fișierul necesar, apoi Importă. Anterior, acest fișier făcea parte din aplicație, dar regulile F-Droid interzic descărcarea și adăugarea fișierelor binare de pe internet în timpul compilării.</string>
 <string name="scrcpy_missing_message_snack_bar">Înregistrarea apelurilor este activată, dar nu va funcționa deoarece lipsește fișierul scrcpy-server.jar</string>
@@ -64,7 +102,7 @@
 
 <string name="allow_record_calls">Permite înregistrarea apelurilor</string>
 <string name="call_recording_title">Înregistrarea apelurilor</string>
-<string name="call_recording_info">Notificare privind înregistrarea apelurilor:\n\nÎnregistrarea apelurilor telefonice poate fi supusă în anumite țări sau în anumite circumstanțe unor reglementări legale, restricții sau cerințe privind informarea participanților la apel ori obținerea consimțământului acestora.\n\nÎnainte de a utiliza această funcție, asigurați-vă că utilizarea acesteia respectă legile și celelalte reguli aplicabile în țara sau locația dumneavoastră.\n\nSunteți singurul responsabil pentru modul în care utilizați funcția de înregistrare a apelurilor, inclusiv pentru respectarea tuturor obligațiilor legale aplicabile și obținerea oricărui consimțământ necesar.\n\nDezvoltatorul aplicației nu oferă consultanță juridică și nu este responsabil pentru utilizarea acestei funcții cu încălcarea legilor aplicabile.\n\nPrin utilizarea funcției de înregistrare a apelurilor, confirmați că ați citit și ați înțeles această notificare și că luați act de aceasta.\n\nÎnregistrarea este realizată folosind aplicația Shizuku (moe.shizuku.privileged.api), pe care o puteți descărca de la https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi\n\nAplicația mea Telefon pornește și oprește Shizuku printr-un intent (moe.shizuku.privileged.api.START / STOP). Totuși, aici trebuie să introduceți cheia de autentificare Shizuku. Puteți găsi cheia după instalarea Shizuku apăsând Show intents în secțiunea Control Shizuku using automation apps.</string>
+<string name="call_recording_info">Notificare privind înregistrarea apelurilor:\n\nÎnregistrarea apelurilor telefonice poate fi supusă în anumite țări sau în anumite circumstanțe unor reglementări legale, restricții sau cerințe privind informarea participanților la apel ori obținerea consimțământului acestora.\n\nÎnainte de a utiliza această funcție, asigurați-vă că utilizarea acesteia respectă legile și celelalte reguli aplicabile în țara sau locația dumneavoastră.\n\nSunteți singurul responsabil pentru modul în care utilizați funcția de înregistrare a apelurilor, inclusiv pentru respectarea tuturor obligațiilor legale aplicabile și obținerea oricărui consimțământ necesar.\n\nDezvoltatorul aplicației nu oferă consultanță juridică și nu este responsabil pentru utilizarea acestei funcții cu încălcarea legilor aplicabile.\n\nPrin utilizarea funcției de înregistrare a apelurilor, confirmați că ați citit și ați înțeles această notificare și că luați act de aceasta.\n\nÎnregistrarea este realizată folosind aplicația Shizuku (moe.shizuku.privileged.api), pe care o puteți descărca de la https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi\n </string>
 <string name="call_recording_agree">Confirm și sunt de acord</string>
 <string name="call_recording_key_hint">Cheia de autentificare Shizuku</string>
 <string name="call_recording_key_invalid">Cheie nevalidă</string>
@@ -251,8 +289,8 @@
     <string name="call_is_being_connected">Apelul dvs. este în curs de conectare…</string>
     <string name="call_notification_channel">Stare apel</string>
     <string name="call_notification_channel_high_priority">Stare apel (prioritate ridicată)</string>
-    <string name="speed_dial_title">🏍️ Apelare rapidă</string>
-    <string name="manage_speed_dial">🏍️ Gestionați apelarea rapidă</string>
+    <string name="speed_dial_title">🥏 Apelare rapidă</string>
+    <string name="manage_speed_dial">🥏 Gestionați apelarea rapidă</string>
     <string name="speed_dial_label">Apăsaţi pe un număr pentru a-i atribui un contact. Apoi, puteți apela rapid contactul dat prin apăsarea lungă a numărului dat în dialer.</string>
     <string name="group_subsequent_calls">Grupaţi apelurile ulterioare cu același număr în jurnalul de apeluri</string>
     <string name="open_dialpad_by_default">Deschideți în mod implicit tastatura telefonică la deschiderea aplicației</string>

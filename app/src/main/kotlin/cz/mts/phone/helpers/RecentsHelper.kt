@@ -17,7 +17,6 @@ import cz.mts.base.helpers.getQuestionMarks
 import cz.mts.base.models.contacts.Contact
 import cz.mts.phone.R
 import cz.mts.phone.activities.SimpleActivity
-import cz.mts.phone.extensions.getAvailableSIMCardLabels
 import cz.mts.phone.models.RecentCall
 import cz.mts.phone.models.SIMAccount
 
@@ -220,11 +219,7 @@ class RecentsHelper(private val context: Context) {
             Calls.NUMBER_PRESENTATION
         )
 
-        val simMap: Map<String, SIMAccount> =
-            context.getAvailableSIMCardLabels()
-                .sortedBy { it.indexid}
-                .take(2)
-                .associateBy { it.handle.id }
+        val simMap: Map<String, SIMAccount> = SimCache.getSimsByHandleId(context)
 
         val pkg = context.packageName
 //        val blockAvatar = "android.resource://$pkg/${R.drawable.blockavatar}"
@@ -479,9 +474,7 @@ class RecentsHelper(private val context: Context) {
             return
         }
 
-        val simMap = context.getAvailableSIMCardLabels()
-            .sortedBy { it.indexid }.take(2)
-            .associateBy { it.handle.id }
+        val simMap = SimCache.getSimsByHandleId(context)
 
         loadContactsIfNeeded { _ ->
             ensureBackgroundThread {

@@ -25,8 +25,4 @@ sealed class CallLogItem {
         is RecentCall -> id
     }
 
-    fun getDayCodeX(): String = when (this) {
-        is Date -> dayCode
-        is RecentCall -> ""
-    }
 }

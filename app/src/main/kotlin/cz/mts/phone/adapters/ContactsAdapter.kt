@@ -6,6 +6,9 @@ import android.content.pm.ShortcutInfo
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.provider.ContactsContract.CommonDataKinds
+import android.text.Spannable
+import android.text.SpannableString
+import android.text.style.ForegroundColorSpan
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.*
@@ -34,6 +37,7 @@ import cz.mts.phone.R
 import cz.mts.phone.activities.MainActivity
 import cz.mts.phone.activities.SimpleActivity
 import cz.mts.phone.activities.mtsGlobalAll
+import cz.mts.phone.dialogs.ContactNotesDialog
 import cz.mts.phone.dialogs.SelectPhoneNumberDialog
 import cz.mts.phone.dialogs.SelectSendTargetDialog
 import cz.mts.phone.extensions.areMultipleSIMsAvailable
@@ -60,9 +64,12 @@ class ContactsAdapter(
     private val enableDrag: Boolean = false,
     private val allowLongClick: Boolean = true,
     itemClick: (Any) -> Unit,
-    val profileIconClick: ((Any) -> Unit)? = null
+    val profileIconClick: ((Any) -> Unit)? = null,
+    private var t9Highlights: Map<Pair<String, Int>, NameHighlight>? = null
 ) : MyRecyclerViewAdapter(activity, recyclerView, itemClick),
     ItemTouchHelperContract, MyRecyclerView.MyZoomListener {
+
+    data class NameHighlight(val name: String, val ranges: List<IntRange>)
 
     private var textToHighlight = highlightText
     var fontSize: Float = activity.getTextSize()
@@ -95,7 +102,7 @@ class ContactsAdapter(
     override fun prepareActionMode(menu: Menu) {
         val hasMultipleSIMs = activity.areMultipleSIMsAvailable()
         val isOneItemSelected = isOneItemSelected()
-       // val selectedNumber = getSelectedPhoneNumber().orEmpty()
+        // val selectedNumber = getSelectedPhoneNumber().orEmpty()
         val showBlockUnblock = isOneItemSelected && isNougatPlus()
         val colorizerEnabled = activity.config.usePopupMenuColorizer && !activity.isDynamicTheme()
 
@@ -107,15 +114,16 @@ class ContactsAdapter(
             findItem(R.id.cab_delete).isVisible = showDeleteButton
             findItem(R.id.cab_create_shortcut).isVisible = isOneItemSelected && isOreoPlus()
             findItem(R.id.cab_view_details).isVisible = isOneItemSelected
+            findItem(R.id.cab_view_notes).isVisible = isOneItemSelected
             findItem(R.id.cab_view_recents).isVisible = isOneItemSelected
             findItem(R.id.cab_block_unblock_contact).isVisible = showBlockUnblock
             findItem(R.id.cab_copy_number).isVisible = true
             if (showBlockUnblock)
                 getCabBlockContactTitle {
-                    title -> findItem(R.id.cab_block_unblock_contact).setOneTitleColor(
+                        title -> findItem(R.id.cab_block_unblock_contact).setOneTitleColor(
                     title,
                     if (colorizerEnabled) activity.config.popupMenuTextColor else null
-                    )
+                )
                 }
         }
     }
@@ -135,13 +143,14 @@ class ContactsAdapter(
             R.id.cab_block_unblock_contact -> tryBlockingUnblocking()
             R.id.cab_call_sim_1 -> callContact(true)
             R.id.cab_call_sim_2 -> callContact(false)
-          //  R.id.cab_remove_default_sim -> removeDefaultSIM()
+            //  R.id.cab_remove_default_sim -> removeDefaultSIM()
             R.id.cab_delete -> askConfirmDelete()
             R.id.cab_send_sms -> sendSMSorEmail()
             R.id.cab_view_details -> viewContactDetails()
             R.id.cab_create_shortcut -> createShortcut()
             R.id.cab_view_recents -> viewContactRecentCalls()
 //            R.id.cab_select_all -> toggleSelectAll()
+            R.id.cab_view_notes -> viewNoteForContact()
             R.id.cab_copy_number -> copyNumber()
         }
     }
@@ -245,18 +254,17 @@ class ContactsAdapter(
     }
 
     @SuppressLint("NotifyDataSetChanged")
-    fun updateItems(newItems: List<Contact>, highlightText: String = "") {
-        // FIX: hashCode() → equals() (List.equals porovnává element po elementu, hashCode může kolizovat)
-        //původně if (newItems.hashCode() != contacts.hashCode())  // hash collision může přeskočit update
-        if (newItems != contacts) {
-            contacts = ArrayList(newItems)
-            textToHighlight = highlightText
-            notifyDataSetChanged()
-            finishActMode()
-        } else if (textToHighlight != highlightText) {
-            textToHighlight = highlightText
-            notifyDataSetChanged()
-        }
+    fun updateItems(
+        newItems: List<Contact>, highlightText: String = "",
+        t9Highlights: Map<Pair<String, Int>, NameHighlight>? = null
+    ) {
+        val itemsChanged = newItems != contacts
+        val highlightChanged = textToHighlight != highlightText || this.t9Highlights != t9Highlights
+        if (itemsChanged) contacts = ArrayList(newItems)
+        textToHighlight = highlightText
+        this.t9Highlights = t9Highlights
+        if (itemsChanged || highlightChanged) notifyDataSetChanged()
+        if (itemsChanged) finishActMode()
     }
 
     @SuppressLint("MissingPermission")
@@ -385,10 +393,15 @@ class ContactsAdapter(
         activity.startContactDetailsIntentID(contact.rawId.toLong(), contact.source)
     }
 
+    private fun viewNoteForContact() {
+        val contact = getSelectedItems().firstOrNull() ?: return
+        ContactNotesDialog(activity as SimpleActivity, contact.getNameToDisplay(), contact.photoUri, contact.rawId.toLong(), contact.source)
+    }
+
     private fun viewContactRecentCalls() {
         val contact = getSelectedItems().firstOrNull() ?: return
         val mainActivity = activity as? MainActivity ?: return
-        mainActivity.showContactCallHistory(contact.getNameToDisplay(), contact.photoUri)
+        mainActivity.showContactCallHistory(contact.getNameToDisplay(), contact.photoUri,2)
         //finishActMode()
     }
 
@@ -595,6 +608,16 @@ class ContactsAdapter(
                 val name = contact.getNameToDisplay()
                 text = if (textToHighlight.isEmpty()) {
                     name
+                } else if (t9Highlights != null) {
+                    val match = t9Highlights?.get(contact.source to contact.rawId)
+                    if (match == null || match.name != name) name else SpannableString(name).apply {
+                        match.ranges.forEach { range ->
+                            if (!range.isEmpty() && range.first >= 0 && range.last < name.length) {
+                                setSpan(ForegroundColorSpan(properPrimaryColor), range.first,
+                                    range.last + 1, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            }
+                        }
+                    }
                 } else {
                     val normalizedName = name.normalizeString()
                     val normalizedSearchText = textToHighlight.normalizeString()

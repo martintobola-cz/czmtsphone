@@ -10,6 +10,9 @@ import cz.mts.base.extensions.normalizeString
 import cz.mts.base.models.contacts.LocalContact
 import cz.mts.base.overloads.times
 
+const val MESSAGES_LIMIT = 50
+const val MAX_MESSAGE_LENGTH = 5000
+
 // default tabs
 const val TAB_LAST_USED = 0
 const val TAB_CONTACTS = 1
@@ -117,7 +120,9 @@ const val POPUPMENU_TEXT_COLOR = "popupmenu_text_color"
 const val APP_ICON_COLOR = "app_icon_color"
 const val APP_NAVBAR_COLOR = "app_navbar_color"
 const val LAST_HANDLED_SHORTCUT_COLOR = "last_handled_shortcut_color"
+const val LAST_HANDLED_SHORTCUT_SMS = "last_handled_shortcut_sms"
 const val LAST_ICON_COLOR = "last_icon_color"
+const val SMS_ICON_VISIBLE = "sms_icon_on_screen"
 const val CUSTOM_TEXT_COLOR = "custom_text_color"
 const val CUSTOM_THEME_INIT = "custom_theme_init"
 
@@ -140,6 +145,8 @@ const val APP_PASSWORD_PROTECTION = "app_password_protection"
 const val PROTECTED_FOLDER_TYPE = "protected_folder_type_"
 const val KEEP_LAST_MODIFIED = "keep_last_modified"
 const val USE_ENGLISH = "use_english"
+const val AUTO_DISMISS_MISSED_CALL_NOTIFICATION = "auto_dismiss_missed_call_notification"
+const val DISABLE_THIRD_DIALOG_BUTTON = "disable_third_dialog_button"
 const val HIDE_NUMBER_FOR_SAVED_CONTACT = "hide_number_for_saved_contact"
 const val PRIVACY_POLICY_ACCEPTED = "privacy_policy_accepted"
 const val EASTER_EGG_MODE = "Easter_egg_mode"
@@ -176,6 +183,7 @@ const val LAST_USED_CONTACT_SOURCE = "last_used_contact_source"
 const val SPEED_DIAL = "speed_dial"
 const val LAST_OUTGOING_CALL_NUMBER = "last_outgoing_call_number"
 const val LAST_OUTGOING_CALL_NUMBER_SIM = "last_outgoing_call_number_sim"
+const val PINNED_CONVERSATIONS = "pinned_conversations"
 const val LAST_EXPORT_PATH = "last_export_path"
 const val WAS_LOCAL_ACCOUNT_INITIALIZED = "was_local_account_initialized"
 const val SHOW_PRIVATE_CONTACTS = "show_private_contacts"
@@ -264,9 +272,59 @@ const val PERMISSION_ACCESS_COARSE_LOCATION = 21
 const val PERMISSION_ACCESS_FINE_LOCATION = 22
 const val PERMISSION_READ_MEDIA_VISUAL_USER_SELECTED = 23
 const val PERMISSION_READ_SYNC_SETTINGS = 24
+const val THREAD_ID = "thread_id"
+const val THREAD_TITLE = "thread_title"
+const val THREAD_TEXT = "thread_text"
+const val THREAD_NUMBER = "thread_number"
+const val THREAD_ATTACHMENT_URI = "thread_attachment_uri"
+const val THREAD_ATTACHMENT_URIS = "thread_attachment_uris"
+const val SEARCHED_MESSAGE_ID = "searched_message_id"
+const val USE_SIM_ID_PREFIX = "use_sim_id_"
+const val NOTIFICATION_CHANNEL_ID = "fossify_messages"
+const val SHOW_CHARACTER_COUNTER = "show_character_counter"
+const val USE_SIMPLE_CHARACTERS = "use_simple_characters"
+const val SEND_ON_ENTER = "send_on_enter"
+const val LOCK_SCREEN_VISIBILITY = "lock_screen_visibility"
+const val ENABLE_DELIVERY_REPORTS = "enable_delivery_reports"
+const val SEND_LONG_MESSAGE_MMS = "send_long_message_mms"
+const val SEND_GROUP_MESSAGE_MMS = "send_group_message_mms"
+const val MMS_FILE_SIZE_LIMIT = "mms_file_size_limit"
+const val BLOCKED_KEYWORDS = "blocked_keywords"
+const val LAST_BLOCKED_KEYWORD_EXPORT_PATH = "last_blocked_keyword_export_path"
+const val EXPORT_SMS = "export_sms"
+const val EXPORT_MMS = "export_mms"
+const val JSON_FILE_EXTENSION = ".json"
+const val JSON_MIME_TYPE = "application/json"
+const val XML_MIME_TYPE = "text/xml"
+const val TXT_MIME_TYPE = "text/plain"
+const val IMPORT_SMS = "import_sms"
+const val IMPORT_MMS = "import_mms"
+const val WAS_DB_CLEARED = "was_db_cleared_4"
+const val EXTRA_VCARD_URI = "vcard"
+const val SCHEDULED_MESSAGE_ID = "scheduled_message_id"
+const val SOFT_KEYBOARD_HEIGHT = "soft_keyboard_height"
+const val IS_MMS = "is_mms"
+const val MESSAGE_ID = "message_id"
+const val USE_RECYCLE_BIN = "use_recycle_bin"
+const val LAST_RECYCLE_BIN_CHECK = "last_recycle_bin_check"
+const val IS_RECYCLE_BIN = "is_recycle_bin"
+const val IS_ARCHIVE_AVAILABLE = "is_archive_available"
+const val CUSTOM_NOTIFICATIONS = "custom_notifications"
+const val IS_LAUNCHED_FROM_SHORTCUT = "is_launched_from_shortcut"
+const val KEEP_CONVERSATIONS_ARCHIVED = "keep_conversations_archived"
 
-// conflict resolving
-const val CONFLICT_SKIP = 1
+// view types for the thread list view
+const val THREAD_DATE_TIME = 1
+const val THREAD_RECEIVED_MESSAGE = 2
+const val THREAD_SENT_MESSAGE = 3
+const val THREAD_SENT_MESSAGE_ERROR = 4
+const val THREAD_SENT_MESSAGE_SENT = 5
+const val THREAD_SENT_MESSAGE_SENDING = 6
+const val THREAD_TYPE_BITS = 3
+const val THREAD_KEY_BITS = Long.SIZE_BITS - THREAD_TYPE_BITS
+const val THREAD_TYPE_SHIFT = THREAD_KEY_BITS
+const val THREAD_KEY_MASK = (1L shl THREAD_KEY_BITS) - 1
+
 
 // font sizes
 const val FONT_SIZE_SMALL = 0
@@ -522,3 +580,8 @@ fun getProperText(text: String, shouldNormalize: Boolean) =
         shouldNormalize -> text.normalizeString()
         else -> text
     }
+
+fun generateStableId(type: Int, key: Long): Long {
+    require(type in 0 until (1 shl THREAD_TYPE_BITS))
+    return (type.toLong() shl THREAD_TYPE_SHIFT) or (key and THREAD_KEY_MASK)
+}

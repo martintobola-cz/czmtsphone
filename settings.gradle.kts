@@ -20,4 +20,5 @@ dependencyResolutionManagement {
 
 include(":app")
 include(":mtsbase-local")
+include(":android-framework-hidden-stubs")
 project(":mtsbase-local").projectDir = file("mtsbase-local")

@@ -2,6 +2,44 @@
 <resources>
     <string name="app_launcher_name">Telefón</string>
 
+    <string name="filter_blocked_numbers">Filter 🔍</string>
+    <string name="filter_blocked_numbers_helper_text">Zadajte číslo, meno alebo jeho časť. Ak pole necháte prázdne, filter sa zruší a zobrazia sa všetky blokované čísla.</string>
+    <string name="blocked_numbers_no_filter_results">Filtru %1$s nezodpovedá žiadny záznam</string>
+    <string name="clear_blocked_numbers_filter">Zrušiť filter</string>
+    <string name="unblock_number">Odblokovať číslo</string>
+    <string name="block_number_success">Číslo bolo zablokované</string>
+    <string name="block_number_fail">Chyba, číslo sa nepodarilo zablokovať</string>
+    <string name="unblock_number_success">Číslo bolo odblokované</string>
+    <string name="unblock_number_fail">Chyba, číslo sa nepodarilo odblokovať</string>
+    <string name="numbers_blocked_ok">Zablokované:</string>
+    <string name="numbers_unblocked_ok">Odblokované:</string>
+    <string name="numbers_block_failed">Chyba pri blokovaní:</string>
+    <string name="numbers_unblock_failed">Chyba pri odblokovaní:</string>
+    <string name="unblock_confirmation">Naozaj chcete odblokovať %s?</string>
+    <string name="contact_notes_save_changes">Uložiť zmeny?</string>
+    <string name="contact_notes_save">Uložiť</string>
+    <string name="contact_notes_discard">Zahodiť</string>
+    <string name="contact_notes_delete_confirm">Naozaj chcete odstrániť?</string>
+    <string name="contact_notes_title">Poznámka ku kontaktu</string>
+    <string name="notes_edit">Upraviť poznámku</string>
+    <string name="notes_save">Uložiť poznámku</string>
+    <string name="notes_delete">Odstrániť poznámku</string>
+    <string name="show_notes">Zobraziť poznámky</string>
+    <string name="hide_notes">Skryť poznámky</string>
+    <string name="quick_sms_sending">Odosiela sa správa…</string>
+    <string name="quick_sms_waiting">Čaká sa na výsledok… %1$d s</string>
+    <string name="quick_sms_sent">SMS bola úspešne odoslaná</string>
+    <string name="quick_sms_failed">SMS sa nepodarilo odoslať: %1$s</string>
+    <string name="quick_sms_emoji_ok">✅</string>
+    <string name="quick_sms_emoji_error">⚠️</string>
+    <string name="quick_sms_error_no_service">žiadny signál</string>
+    <string name="quick_sms_error_radio_off">rádio je vypnuté (režim v lietadle?)</string>
+    <string name="quick_sms_error_null_pdu">neplatná správa</string>
+    <string name="quick_sms_error_generic">všeobecná chyba (kredit, SIM, sieť)</string>
+    <string name="quick_sms_error_code">kód chyby %1$d</string>
+    <string name="quick_sms_error_timeout">systém neodpovedal do %1$d s (SMS mohla byť napriek tomu odoslaná)</string>
+
+
 <string name="scrcpy_missing_title">Chýba scrcpy-server</string>
 <string name="scrcpy_missing_message">Na nahrávanie hovorov táto aplikácia používa scrcpy-server-v%1$s z GitHubu. Použite tlačidlo Stiahnuť na stiahnutie potrebného súboru a potom Importovať. Predtým bol tento súbor súčasťou aplikácie, ale pravidlá F-Droidu zakazujú sťahovanie a pridávanie binárnych súborov z internetu počas zostavovania.</string>
 <string name="scrcpy_missing_message_snack_bar">Máte povolené nahrávanie hovorov, ale nebude fungovať, pretože chýba súbor scrcpy-server.jar</string>
@@ -65,7 +103,7 @@
 
 <string name="allow_record_calls">Povoliť nahrávanie hovorov</string>
 <string name="call_recording_title">Nahrávanie hovorov</string>
-<string name="call_recording_info">Upozornenie na nahrávanie hovorov:\n\nNahrávanie telefonických hovorov môže v niektorých krajinách alebo za určitých okolností podliehať právnym predpisom, obmedzeniam alebo požiadavkám na informovanie účastníkov hovoru či získanie ich súhlasu.\n\nPred použitím tejto funkcie sa uistite, že jej používanie je v súlade so zákonmi a ostatnými pravidlami platnými vo vašej krajine alebo na vašom mieste pobytu.\n\nZa spôsob používania funkcie nahrávania hovorov nesiete výhradnú zodpovednosť vrátane dodržiavania všetkých platných právnych povinností a získania prípadného požadovaného súhlasu.\n\nVývojár aplikácie neposkytuje právne poradenstvo a nenesie zodpovednosť za používanie tejto funkcie v rozpore s platnými zákonmi.\n\nPoužívaním funkcie nahrávania hovorov potvrdzujete, že ste si toto upozornenie prečítali, porozumeli mu a beriete ho na vedomie.\n\nNahrávanie je implementované pomocou aplikácie Shizuku (moe.shizuku.privileged.api), ktorú si môžete stiahnuť z https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi\n\nMoja aplikácia Telefón spúšťa a zastavuje Shizuku pomocou intentu (moe.shizuku.privileged.api.START / STOP). Tu však musíte zadať autorizačný kľúč Shizuku. Kľúč nájdete po nainštalovaní aplikácie Shizuku klepnutím na Show intents v časti Control Shizuku using automation apps.</string>
+<string name="call_recording_info">Upozornenie na nahrávanie hovorov:\n\nNahrávanie telefonických hovorov môže v niektorých krajinách alebo za určitých okolností podliehať právnym predpisom, obmedzeniam alebo požiadavkám na informovanie účastníkov hovoru či získanie ich súhlasu.\n\nPred použitím tejto funkcie sa uistite, že jej používanie je v súlade so zákonmi a ostatnými pravidlami platnými vo vašej krajine alebo na vašom mieste pobytu.\n\nZa spôsob používania funkcie nahrávania hovorov nesiete výhradnú zodpovednosť vrátane dodržiavania všetkých platných právnych povinností a získania prípadného požadovaného súhlasu.\n\nVývojár aplikácie neposkytuje právne poradenstvo a nenesie zodpovednosť za používanie tejto funkcie v rozpore s platnými zákonmi.\n\nPoužívaním funkcie nahrávania hovorov potvrdzujete, že ste si toto upozornenie prečítali, porozumeli mu a beriete ho na vedomie.\n\nNahrávanie je implementované pomocou aplikácie Shizuku (moe.shizuku.privileged.api), ktorú si môžete stiahnuť z https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi\n </string>
 <string name="call_recording_agree">Beriem na vedomie a súhlasím</string>
 <string name="call_recording_key_hint">Autorizačný kľúč Shizuku</string>
 <string name="call_recording_key_invalid">Neplatný kľúč</string>
@@ -251,8 +289,8 @@
     <string name="choose_audio_route">Vybrať smerovanie zvuku</string>
     <string name="calling_blocked_number">Číslo, ktoré voláte, je blokované</string>
     <string name="speed_dial">Rýchla voľba</string>
-    <string name="manage_speed_dial">🏍️ Spravovať rýchlu voľbu</string>
-    <string name="speed_dial_title">🏍️ Rýchle vytáčanie</string>
+    <string name="manage_speed_dial">🥏 Spravovať rýchlu voľbu</string>
+    <string name="speed_dial_title">🥏 Rýchle vytáčanie</string>
     <string name="speed_dial_label">Kliknutím na číslo mu priradíte kontakt. Potom môžete danému kontaktu rýchlo zavolať dlhým stlačením čísla na číselníku.</string>
     <string name="group_subsequent_calls">Zoskupiť v denníku hovorov ďalšie hovory s rovnakým číslom</string>
     <string name="open_dialpad_by_default">Po spustení aplikácie vždy otvoriť číselník</string>

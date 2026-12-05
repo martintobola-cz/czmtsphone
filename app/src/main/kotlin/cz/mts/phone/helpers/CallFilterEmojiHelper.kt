@@ -2,9 +2,12 @@ package cz.mts.phone.helpers
 
 import android.content.Intent
 import android.net.Uri
+import cz.mts.phone.R
 import cz.mts.base.activities.BaseSimpleActivity
 import cz.mts.base.extensions.toast
 import cz.mts.base.helpers.PhoneNumberHelper.normalizeDigitsOnly
+import cz.mts.phone.models.CallFilterResult
+import cz.mts.phone.models.RatingResult
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 
@@ -35,26 +38,31 @@ fun categoryToEmoji(sLabel: String, sStatus: String, bRetBlankString: Boolean = 
         return if (!bRetBlankString) result.ifBlank { "❔" } else result
     }
 
-
-data class RatingResult(val text: String, val isSpam: Boolean)
-
     fun checkNumberForRating(result: CallFilterResult, number: String, bRecent: Boolean): RatingResult {
 
+        //result.spamCheckSource:
+        //0 = default
+        //1 = callfilter.app
+        //2 = shouldIAnswer/muzutozvednout
+        //3 = bPhoneBlockNet
+
         //error výsledek
-        if (!result.ok) return RatingResult("💥😕", false)
+        if (!result.ok) return RatingResult("💥😕", false, 0)
 
         val sRetNumber = normalizeDigitsOnly(result.normalizedNumber, false)
         val sVstupniNumber = normalizeDigitsOnly(number, false)
-        val bSpamCallfilterApp = result.status.trim().lowercase() == "spam"
+        val isSpam = (result.status.trim().lowercase() == "spam")
+        var iSpamCheckSource = if (isSpam) result.spamCheckSource
+                               else 0
 
         //vstupní anebo vrácené číslo je prázdné
         if (sVstupniNumber.isBlank() || sRetNumber.isBlank()) {
-            return RatingResult("∅😕", false)
+            return RatingResult("∅😕", false, 0)
         }
 
         //vstupní a vrácené číslo si nejsou podobné
         if (!sRetNumber.contains(sVstupniNumber) && !sVstupniNumber.contains(sRetNumber)) {
-            return RatingResult("≠😕", false)
+            return RatingResult("≠😕", false, 0)
         }
 
         // čísla si odpovídají takže vyhodnotíme
@@ -69,13 +77,14 @@ data class RatingResult(val text: String, val isSpam: Boolean)
 
         when {
             //1. je to spam a známe labelEmoji
-            bSpamCallfilterApp && callFilterEmoji.isNotBlank() -> {
+            isSpam && callFilterEmoji.isNotBlank() -> {
                 sRetText = callFilterEmoji
                 bSpam = true
             }
             //2. alespoň 2 hodnocení a pozitivní převažuje nad negativním+neutrálním
             (total > 1) && (pos > (neg + neu)) -> {
                 sRetText = " 🟢 ${pos}x"
+                iSpamCheckSource = result.spamCheckSource
             }
             //3. alespoň 2 hodnocení a negativní převažuje nad pozitivním+neutrálním
             (total > 1) && (neg > (pos + neu)) -> {
@@ -93,24 +102,40 @@ data class RatingResult(val text: String, val isSpam: Boolean)
         }
 
 
-        return if (!bRecent) RatingResult(sRetText, bSpamCallfilterApp || bSpam)
+        return if (!bRecent) RatingResult(sRetText, (bSpam || isSpam), iSpamCheckSource)
         else when {
-            bSpamCallfilterApp -> RatingResult(categoryToEmoji(result.label, result.status), true)
-            bSpam -> RatingResult("⛔", true)
-            else -> RatingResult("", false)
+            iSpamCheckSource == 1 -> RatingResult(categoryToEmoji(result.label, result.status), true, iSpamCheckSource)
+            bSpam -> RatingResult("⛔", true, iSpamCheckSource)
+            else -> RatingResult("", false, iSpamCheckSource)
         }
     }
 
-fun openSpamNumberWeb (activity : BaseSimpleActivity, iUrl: Int = -1, sPhoneNumber : String)
+fun openSpamNumberWeb (activity : BaseSimpleActivity, iSpamCheckSource: Int, sPhoneNumber : String)
 {
-    if (sPhoneNumber.isBlank()) return
 
-    val url = if (iUrl == 1) "https://www.muzutozvednout.cz/search?q=" + URLEncoder.encode(sPhoneNumber.filter { it.isDigit() || it == '+' }, StandardCharsets.UTF_8.toString())
-              else "https://callfilter.app/" + normalizeDigitsOnly(sPhoneNumber, false)
-    try {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-        if (!activity.isFinishing && !activity.isDestroyed)  activity.startActivity(intent)
-    } catch (e: Exception) {
-        activity.toast(e.message.toString())
+    val url = when (iSpamCheckSource) {
+        1 -> "https://callfilter.app/" + normalizeDigitsOnly(sPhoneNumber, false)
+
+        2 -> "https://www.muzutozvednout.cz/search?q=" + URLEncoder.encode(
+            sPhoneNumber.filter { it.isDigit() || it == '+' },
+            StandardCharsets.UTF_8.toString()
+        )
+
+        3 -> "https://phoneblock.net/phoneblock/nums/" + normalizeDigitsOnly(
+            sPhoneNumber,
+            true
+        )
+
+        else -> ""
     }
+
+    if (url.isNotBlank() && sPhoneNumber.isNotBlank()) {
+        try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            if (!activity.isFinishing && !activity.isDestroyed)  activity.startActivity(intent)
+        } catch (e: Exception) {
+            activity.toast(e.message.toString())
+        }
+    }
+    else activity.toast(R.string.unknown_error_occurred)
 }

@@ -1,6 +1,6 @@
 package cz.mts.base.helpers
 
 object DebugFlag {
-    var iSaveDebugMode : Int = 0
-    var isLastCallOutgoing : Boolean = false
+    @Volatile var iSaveDebugMode : Int = 0
+    @Volatile var isLastCallOutgoing : Boolean = false
 }

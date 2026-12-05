@@ -10,8 +10,7 @@ import cz.mts.base.extensions.getProperTextColor
 import cz.mts.base.extensions.setupDialogStuff
 import cz.mts.base.views.MyAppCompatCheckbox
 import cz.mts.phone.R
-
-data class SimChoice(val subId: Int, val title: String)
+import cz.mts.phone.models.SimChoice
 
 /**
  * Informační text + checkbox pro každou SIM + OK / Zrušit. Nic není předvybráno,

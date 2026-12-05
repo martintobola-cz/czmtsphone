@@ -2,6 +2,44 @@
 <resources>
     <string name="app_launcher_name">Telefon</string>
 
+    <string name="filter_blocked_numbers">Szűrő 🔍</string>
+    <string name="filter_blocked_numbers_helper_text">Adjon meg számot, nevet vagy annak egy részét. Hagyja üresen a mezőt a szűrő törléséhez és az összes tiltott szám megjelenítéséhez.</string>
+    <string name="blocked_numbers_no_filter_results">Nincs a(z) %1$s szűrőnek megfelelő bejegyzés</string>
+    <string name="clear_blocked_numbers_filter">Szűrő törlése</string>
+    <string name="unblock_number">Szám tiltásának feloldása</string>
+    <string name="block_number_success">Szám letiltva</string>
+    <string name="block_number_fail">Hiba, a szám nem lett letiltva</string>
+    <string name="unblock_number_success">Szám tiltása feloldva</string>
+    <string name="unblock_number_fail">Hiba, a szám tiltása nem lett feloldva</string>
+    <string name="numbers_blocked_ok">Letiltva:</string>
+    <string name="numbers_unblocked_ok">Tiltás feloldva:</string>
+    <string name="numbers_block_failed">Hiba a tiltás közben:</string>
+    <string name="numbers_unblock_failed">Hiba a tiltás feloldása közben:</string>
+    <string name="unblock_confirmation">Biztosan feloldja a(z) %s tiltását?</string>
+    <string name="contact_notes_save_changes">Menti a módosításokat?</string>
+    <string name="contact_notes_save">Mentés</string>
+    <string name="contact_notes_discard">Elvetés</string>
+    <string name="contact_notes_delete_confirm">Biztosan törölni szeretné?</string>
+    <string name="contact_notes_title">Kapcsolati jegyzet</string>
+    <string name="notes_edit">Jegyzet szerkesztése</string>
+    <string name="notes_save">Jegyzet mentése</string>
+    <string name="notes_delete">Jegyzet törlése</string>
+    <string name="show_notes">Jegyzetek megjelenítése</string>
+    <string name="hide_notes">Jegyzetek elrejtése</string>
+    <string name="quick_sms_sending">Üzenet küldése…</string>
+    <string name="quick_sms_waiting">Várakozás az eredményre… %1$d mp</string>
+    <string name="quick_sms_sent">Az SMS sikeresen elküldve</string>
+    <string name="quick_sms_failed">Az SMS nem lett elküldve: %1$s</string>
+    <string name="quick_sms_emoji_ok">✅</string>
+    <string name="quick_sms_emoji_error">⚠️</string>
+    <string name="quick_sms_error_no_service">nincs térerő</string>
+    <string name="quick_sms_error_radio_off">a rádió ki van kapcsolva (repülőgép üzemmód?)</string>
+    <string name="quick_sms_error_null_pdu">érvénytelen üzenet</string>
+    <string name="quick_sms_error_generic">általános hiba (egyenleg, SIM, hálózat)</string>
+    <string name="quick_sms_error_code">hibakód: %1$d</string>
+    <string name="quick_sms_error_timeout">a rendszer %1$d mp-en belül nem válaszolt (az SMS ettől még elmehetett)</string>
+
+
 <string name="scrcpy_missing_title">Hiányzik a scrcpy-server</string>
 <string name="scrcpy_missing_message">A hívásrögzítéshez ez az alkalmazás a GitHubról származó scrcpy-server-v%1$s fájlt használja. A szükséges fájl letöltéséhez használja a Letöltés gombot, majd az Importálás gombot. Korábban ez a fájl az alkalmazás része volt, de az F-Droid szabályai tiltják bináris fájlok internetről történő letöltését és hozzáadását a fordítás során.</string>
 <string name="scrcpy_missing_message_snack_bar">A hívásrögzítés engedélyezve van, de nem fog működni, mert hiányzik a scrcpy-server.jar fájl</string>
@@ -64,7 +102,7 @@
 
 <string name="allow_record_calls">Hívásrögzítés engedélyezése</string>
 <string name="call_recording_title">Hívásrögzítés</string>
-<string name="call_recording_info">Tájékoztató a hívások rögzítéséről:\n\nA telefonhívások rögzítésére egyes országokban vagy bizonyos körülmények között jogszabályok, korlátozások vonatkozhatnak, illetve előírhatják a hívás résztvevőinek tájékoztatását vagy hozzájárulásuk beszerzését.\n\nA funkció használata előtt győződjön meg arról, hogy annak használata megfelel az Ön országában vagy tartózkodási helyén érvényes jogszabályoknak és egyéb előírásoknak.\n\nA hívásrögzítési funkció használatáért kizárólag Ön felelős, beleértve az összes vonatkozó jogi kötelezettség betartását és az esetlegesen szükséges hozzájárulások beszerzését.\n\nAz alkalmazás fejlesztője nem nyújt jogi tanácsadást, és nem vállal felelősséget a funkció alkalmazandó jogszabályokba ütköző használatáért.\n\nA hívásrögzítési funkció használatával megerősíti, hogy elolvasta és megértette ezt a tájékoztatót, és tudomásul veszi azt.\n\nA rögzítés a Shizuku alkalmazás (moe.shizuku.privileged.api) segítségével történik, amely letölthető innen: https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi\n\nA Telefon alkalmazásom intent (moe.shizuku.privileged.api.START / STOP) segítségével indítja és állítja le a Shizukut. Itt azonban meg kell adnia a Shizuku hitelesítési kulcsát. A kulcsot a Shizuku telepítése után a Control Shizuku using automation apps szakaszban a Show intents elemre koppintva találhatja meg.</string>
+<string name="call_recording_info">Tájékoztató a hívások rögzítéséről:\n\nA telefonhívások rögzítésére egyes országokban vagy bizonyos körülmények között jogszabályok, korlátozások vonatkozhatnak, illetve előírhatják a hívás résztvevőinek tájékoztatását vagy hozzájárulásuk beszerzését.\n\nA funkció használata előtt győződjön meg arról, hogy annak használata megfelel az Ön országában vagy tartózkodási helyén érvényes jogszabályoknak és egyéb előírásoknak.\n\nA hívásrögzítési funkció használatáért kizárólag Ön felelős, beleértve az összes vonatkozó jogi kötelezettség betartását és az esetlegesen szükséges hozzájárulások beszerzését.\n\nAz alkalmazás fejlesztője nem nyújt jogi tanácsadást, és nem vállal felelősséget a funkció alkalmazandó jogszabályokba ütköző használatáért.\n\nA hívásrögzítési funkció használatával megerősíti, hogy elolvasta és megértette ezt a tájékoztatót, és tudomásul veszi azt.\n\nA rögzítés a Shizuku alkalmazás (moe.shizuku.privileged.api) segítségével történik, amely letölthető innen: https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi\n </string>
 <string name="call_recording_agree">Tudomásul veszem és elfogadom</string>
 <string name="call_recording_key_hint">Shizuku hitelesítési kulcs</string>
 <string name="call_recording_key_invalid">Érvénytelen kulcs</string>
@@ -251,8 +289,8 @@
     <string name="call_is_being_connected">Híváskapcsolás folyamatban…</string>
     <string name="call_notification_channel">Hívás állapota</string>
     <string name="call_notification_channel_high_priority">Hívás állapota (magas prioritás)</string>
-    <string name="manage_speed_dial">🏍️ Gyors tárcsázó kezelése</string>
-    <string name="speed_dial_title">🏍️ Gyorshívók</string>
+    <string name="manage_speed_dial">🥏 Gyors tárcsázó kezelése</string>
+    <string name="speed_dial_title">🥏 Gyorshívók</string>
 
     <string name="speed_dial_label">Koppintson egy számra, hogy névjegyet rendeljen hozzá. Aztán gyorsan felhívhatja az adott szám hosszú érintésével a tárcsázón.</string>
     <string name="group_subsequent_calls">Ugyanazon szám egymást követő hívásainak csoportosítása a hívásnaplóban</string>

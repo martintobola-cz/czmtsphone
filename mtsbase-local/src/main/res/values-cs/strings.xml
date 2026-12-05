@@ -184,7 +184,7 @@
     <string name="select_all">Označit vše</string>
     <string name="create_shortcut">Připnout na plochu</string>
     <string name="add_number_to_contact">Přidat číslo ke kontaktu</string>
-    <string name="view_contact_details">Zobrazit detail kontaktu</string>
+    <string name="view_contact_details">Editovat kontakt</string>
     <string name="call_from_sim_1">Zavolat ze SIM 1</string>
     <string name="call_from_sim_2">Zavolat ze SIM 2</string>
     <string name="send_sms">Poslat SMS</string>

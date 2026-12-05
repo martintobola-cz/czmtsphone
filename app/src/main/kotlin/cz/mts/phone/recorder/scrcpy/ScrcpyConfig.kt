@@ -2,6 +2,7 @@ package cz.mts.phone.recorder.scrcpy
 
 import android.content.Context
 import cz.mts.phone.BuildConfig
+import java.io.File
 import java.security.SecureRandom
 
 /**
@@ -26,18 +27,46 @@ object ScrcpyConfig {
     /** URL, odkud se scrcpy-server stahuje při buildu (a ručně v external variantě). */
     const val SERVER_DOWNLOAD_URL: String = BuildConfig.SCRCPY_SERVER_URL
 
+
+    private fun serverDir(context: Context): File? =
+        context.getExternalFilesDir(null) ?: context.externalCacheDir
+
     /**
-     * Vrací absolutní cestu, kam se má scrcpy-server.jar uložit/hledat.
+     * Cesta k pracovní kopii serveru s unikátním názvem pro JEDNO spuštění.
      *
-     * Shell proces (UID 2000) nevidí privátní data appky (/data/data/...), ale vidí
-     * sdílené úložiště (/storage/emulated/0/Android/data/<pkg>/...), proto external
-     * files dir - jediné místo zapisovatelné appkou A čitelné shellem bez rootu.
+     * scrcpy si po skončení smaže vlastní jar (cleanup je zapnutý). Kdyby měly
+     * všechna spuštění stejný název, mohl by cleanup předchozího běhu smazat
+     * soubor těsně po jeho ověření pro další běh. S unikátním názvem si běhy
+     * nemohou překážet.
+     *
+     * Volejte JEDNOU na začátku nahrávání a výslednou cestu použijte pro
+     * [ServerExtractor.ensureServerFile] i pro CLASSPATH při spuštění. Dvě volání
+     * vrátí dvě různé cesty.
      */
     fun getServerPath(context: Context): String? {
-        val folder = context.getExternalFilesDir(null)
-            ?: context.externalCacheDir
-        if (folder == null) return null
-        return folder.absolutePath + "/scrcpy-${SCRCPY_VERSION}-server.jar"
+        val folder = serverDir(context) ?: return null
+        // 8 náhodných hex znaků, stejný generátor jako u názvu socketu.
+        val runId = getRandomSocketName()
+        return File(folder, "scrcpy-$SCRCPY_VERSION-server-$runId.jar").absolutePath
+    }
+
+    // scrcpy-<verze>-server.jar | scrcpy-<verze>-server-<8 hex>.jar | totéž + .tmp
+    private val SERVER_COPY_NAME = Regex("""^scrcpy-.+-server(-[0-9a-f]{8})?\.jar(\.tmp)?$""")
+
+    /**
+     * Smaže zbylé pracovní kopie serveru (po pádu, násilném ukončení nebo ze
+     * starších verzí aplikace) kromě [keepPath]. Maže jen soubory přesně tohoto
+     * tvaru názvu, jiné soubory v adresáři nechává.
+     *
+     * Volat jen když neběží nahrávání, které by používalo jinou kopii.
+     */
+    fun pruneStaleServerCopies(context: Context, keepPath: String? = null) {
+        val folder = serverDir(context) ?: return
+        folder.listFiles()?.forEach { f ->
+            if (f.isFile && SERVER_COPY_NAME.matches(f.name) && f.absolutePath != keepPath) {
+                f.delete()
+            }
+        }
     }
 
     /** Plně kvalifikovaný název hlavní třídy uvnitř scrcpy-server.jar. */

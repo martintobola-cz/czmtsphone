@@ -6,10 +6,10 @@ import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import cz.mts.base.dialogs.RadioGroupDialog
+import cz.mts.base.helpers.DebugFlag.iSaveDebugMode
 import cz.mts.base.models.RadioItem
 import cz.mts.phone.R
 import cz.mts.phone.helpers.openSpamNumberWeb
-import java.util.Locale
 
 class FakeActivity : SimpleActivity() {
 
@@ -17,7 +17,7 @@ class FakeActivity : SimpleActivity() {
         private const val EXTRA_NUMBER = "extra_number"
         private const val EXTRA_URL = "extra_url"
 
-        fun start(context: Context, phoneNumber: String, iUrl: Int = -1) {
+        fun start(context: Context, phoneNumber: String, iUrl: Int) {
             if (phoneNumber.isBlank()) return
             val intent = Intent(context, FakeActivity::class.java).apply {
                 putExtra(EXTRA_NUMBER, phoneNumber)
@@ -38,17 +38,18 @@ class FakeActivity : SimpleActivity() {
         super.onCreate(savedInstanceState)
 
         val number = intent.getStringExtra(EXTRA_NUMBER).orEmpty()
-        val iUrl = intent.getIntExtra(EXTRA_URL, -1)
+        val iUrl = intent.getIntExtra(EXTRA_URL, 0)
 
         if (number.isBlank()) {
             finish()
             return
         }
 
-        if (iUrl == -1 && Locale.getDefault().language == "cs") {
+        if (iSaveDebugMode == 1) {
             val items = arrayListOf(
-                RadioItem(0, "Callfilter.app"),
-                RadioItem(1, "Muzutozvednout.cz")
+                RadioItem(1, "Callfilter.app"),
+                RadioItem(2, "Muzutozvednout.cz"),
+                RadioItem(3, "Phoneblock.net")
             )
             RadioGroupDialog(
                 activity = this,

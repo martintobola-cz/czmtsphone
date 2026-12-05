@@ -6,4 +6,11 @@
         android:icon="@drawable/ic_database_refresh"
         android:title="@string/view_all_call_history"
         app:showAsAction="always" />
+
+    <item
+        android:id="@+id/cab_show_log"
+        android:icon="@drawable/ic_log_vector"
+        android:title="@string/show_log"
+        app:showAsAction="always" />
+
 </menu>

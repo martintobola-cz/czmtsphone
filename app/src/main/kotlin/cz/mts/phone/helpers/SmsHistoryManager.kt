@@ -2,15 +2,10 @@ package cz.mts.phone.helpers
 
 import android.content.Context
 import cz.mts.base.helpers.MAX_SMS_RECORDS
+import cz.mts.phone.models.SentSmsRecord
 import org.json.JSONArray
 import org.json.JSONObject
 import cz.mts.base.extensions.baseConfig as config
-
-data class SentSmsRecord(
-    val phoneNumber: String,
-    val message: String,
-    val timestamp: Long = System.currentTimeMillis()
-)
 
 object SmsHistoryManager {
 

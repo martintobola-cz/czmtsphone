@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Panel s poznámkou, použitelný přes <include> (CallActivity, MainActivity).
+     Elevation musí být vyšší než u call_end (big_margin), aby poznámka tlačítko překryla.
+     clickable/focusable: bez nich by dotyky propadly na tlačítko pod panelem.
+     Barva pozadí celého panelu se nastavuje v kódu podle motivu. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clickable="true"
+    android:elevation="32dp"
+    android:focusable="true"
+    android:orientation="vertical">
+
+    <!-- ovládací lišta: vlevo zavřít, uprostřed smazat, vpravo upravit/uložit -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/activity_margin"
+        android:layout_marginTop="@dimen/medium_margin"
+        android:layout_marginEnd="@dimen/activity_margin"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/notes_close"
+            android:layout_width="@dimen/normal_icon_size"
+            android:layout_height="@dimen/normal_icon_size"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/hide_notes"
+            android:padding="@dimen/medium_margin"
+            android:src="@drawable/ic_expand_down" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <ImageView
+            android:id="@+id/notes_delete"
+            android:layout_width="@dimen/normal_icon_size"
+            android:layout_height="@dimen/normal_icon_size"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/notes_delete"
+            android:padding="@dimen/medium_margin"
+            android:src="@drawable/ic_delete_vector_new" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <ImageView
+            android:id="@+id/notes_edit"
+            android:layout_width="@dimen/normal_icon_size"
+            android:layout_height="@dimen/normal_icon_size"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/notes_edit"
+            android:padding="@dimen/medium_margin"
+            android:src="@drawable/ic_edit_file_inverse" />
+    </LinearLayout>
+
+    <cz.mts.base.views.MyEditText
+        android:id="@+id/notes_input"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@null"
+        android:gravity="start|top"
+        android:inputType="textMultiLine"
+        android:paddingStart="@dimen/activity_margin"
+        android:paddingTop="@dimen/medium_margin"
+        android:paddingEnd="@dimen/activity_margin"
+        android:paddingBottom="@dimen/medium_margin"
+android:scrollbars="vertical"
+android:scrollbarStyle="insideOverlay"
+android:scrollbarSize="3dp"
+android:fadeScrollbars="false"
+android:overScrollMode="ifContentScrolls"
+android:fontFamily="sans-serif-condensed"
+android:lineSpacingMultiplier="1.15"
+android:textSize="@dimen/bigger_text_size"
+        android:textCursorDrawable="@null" />
+</LinearLayout>

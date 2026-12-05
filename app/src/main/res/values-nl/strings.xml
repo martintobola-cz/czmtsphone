@@ -2,6 +2,44 @@
 <resources>
 <string name="app_launcher_name">Telefoon</string>
 
+    <string name="filter_blocked_numbers">Filter 🔍</string>
+    <string name="filter_blocked_numbers_helper_text">Voer een nummer, naam of een deel ervan in. Laat het veld leeg om het filter te wissen en alle geblokkeerde nummers te bekijken.</string>
+    <string name="blocked_numbers_no_filter_results">Geen items komen overeen met het filter %1$s</string>
+    <string name="clear_blocked_numbers_filter">Filter wissen</string>
+    <string name="unblock_number">Nummer deblokkeren</string>
+    <string name="block_number_success">Nummer geblokkeerd</string>
+    <string name="block_number_fail">Fout, nummer is niet geblokkeerd</string>
+    <string name="unblock_number_success">Nummer gedeblokkeerd</string>
+    <string name="unblock_number_fail">Fout, nummer is niet gedeblokkeerd</string>
+    <string name="numbers_blocked_ok">Geblokkeerd:</string>
+    <string name="numbers_unblocked_ok">Gedeblokkeerd:</string>
+    <string name="numbers_block_failed">Fout bij blokkeren:</string>
+    <string name="numbers_unblock_failed">Fout bij deblokkeren:</string>
+    <string name="unblock_confirmation">Weet je zeker dat je %s wilt deblokkeren?</string>
+    <string name="contact_notes_save_changes">Wijzigingen opslaan?</string>
+    <string name="contact_notes_save">Opslaan</string>
+    <string name="contact_notes_discard">Verwerpen</string>
+    <string name="contact_notes_delete_confirm">Weet je zeker dat je dit wilt verwijderen?</string>
+    <string name="contact_notes_title">Contactnotitie</string>
+    <string name="notes_edit">Notitie bewerken</string>
+    <string name="notes_save">Notitie opslaan</string>
+    <string name="notes_delete">Notitie verwijderen</string>
+    <string name="show_notes">Notities tonen</string>
+    <string name="hide_notes">Notities verbergen</string>
+    <string name="quick_sms_sending">Bericht verzenden…</string>
+    <string name="quick_sms_waiting">Wachten op resultaat… %1$d s</string>
+    <string name="quick_sms_sent">Sms succesvol verzonden</string>
+    <string name="quick_sms_failed">Sms is niet verzonden: %1$s</string>
+    <string name="quick_sms_emoji_ok">✅</string>
+    <string name="quick_sms_emoji_error">⚠️</string>
+    <string name="quick_sms_error_no_service">geen signaal</string>
+    <string name="quick_sms_error_radio_off">radio staat uit (vliegtuigmodus?)</string>
+    <string name="quick_sms_error_null_pdu">ongeldig bericht</string>
+    <string name="quick_sms_error_generic">algemene fout (tegoed, simkaart, netwerk)</string>
+    <string name="quick_sms_error_code">foutcode %1$d</string>
+    <string name="quick_sms_error_timeout">geen reactie van het systeem binnen %1$d s (de sms is mogelijk toch verzonden)</string>
+
+
 <string name="scrcpy_missing_title">scrcpy-server ontbreekt</string>
 <string name="scrcpy_missing_message">Om gesprekken op te nemen gebruikt deze app scrcpy-server-v%1$s van GitHub. Gebruik de knop Downloaden om het benodigde bestand te downloaden en vervolgens Importeren. Voorheen maakte dit bestand deel uit van de app, maar de regels van F-Droid verbieden het downloaden en toevoegen van binaire bestanden van internet tijdens het bouwen.</string>
 <string name="scrcpy_missing_message_snack_bar">Gespreksopname is ingeschakeld, maar werkt niet omdat het bestand scrcpy-server.jar ontbreekt</string>
@@ -64,7 +102,7 @@
 
 <string name="allow_record_calls">Gesprekken opnemen toestaan</string>
 <string name="call_recording_title">Gesprekken opnemen</string>
-<string name="call_recording_info">Opmerking over het opnemen van gesprekken:\n\nHet opnemen van telefoongesprekken kan in sommige landen of onder bepaalde omstandigheden onderhevig zijn aan wettelijke voorschriften, beperkingen of de verplichting om deelnemers aan het gesprek te informeren of hun toestemming te verkrijgen.\n\nZorg er vóór gebruik van deze functie voor dat het gebruik ervan in overeenstemming is met de wetten en andere regels die in jouw land of op jouw locatie van toepassing zijn.\n\nJij bent als enige verantwoordelijk voor de manier waarop je de functie voor het opnemen van gesprekken gebruikt, inclusief de naleving van alle toepasselijke wettelijke verplichtingen en het verkrijgen van de vereiste toestemming.\n\nDe ontwikkelaar van de app geeft geen juridisch advies en is niet verantwoordelijk voor het gebruik van deze functie in strijd met de toepasselijke wetgeving.\n\nDoor de functie voor het opnemen van gesprekken te gebruiken, bevestig je dat je deze opmerking hebt gelezen en begrepen en dat je ermee akkoord gaat.\n\nHet opnemen is geïmplementeerd met de app Shizuku (moe.shizuku.privileged.api), die je kunt downloaden via https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi\n\nMijn telefoon-app start en stopt Shizuku via een intent (moe.shizuku.privileged.api.START / STOP). Maar je moet hier de authenticatiesleutel van Shizuku invoeren. Je vindt de sleutel na het installeren van Shizuku door in de sectie Control Shizuku using automation apps op Show intents te tikken.</string>
+<string name="call_recording_info">Opmerking over het opnemen van gesprekken:\n\nHet opnemen van telefoongesprekken kan in sommige landen of onder bepaalde omstandigheden onderhevig zijn aan wettelijke voorschriften, beperkingen of de verplichting om deelnemers aan het gesprek te informeren of hun toestemming te verkrijgen.\n\nZorg er vóór gebruik van deze functie voor dat het gebruik ervan in overeenstemming is met de wetten en andere regels die in jouw land of op jouw locatie van toepassing zijn.\n\nJij bent als enige verantwoordelijk voor de manier waarop je de functie voor het opnemen van gesprekken gebruikt, inclusief de naleving van alle toepasselijke wettelijke verplichtingen en het verkrijgen van de vereiste toestemming.\n\nDe ontwikkelaar van de app geeft geen juridisch advies en is niet verantwoordelijk voor het gebruik van deze functie in strijd met de toepasselijke wetgeving.\n\nDoor de functie voor het opnemen van gesprekken te gebruiken, bevestig je dat je deze opmerking hebt gelezen en begrepen en dat je ermee akkoord gaat.\n\nHet opnemen is geïmplementeerd met de app Shizuku (moe.shizuku.privileged.api), die je kunt downloaden via https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi\n </string>
 <string name="call_recording_agree">Ik erken en ga akkoord</string>
 <string name="call_recording_key_hint">Authenticatiesleutel van Shizuku</string>
 <string name="call_recording_key_invalid">Ongeldige sleutel</string>
@@ -270,8 +308,8 @@
     <string name="call_notification_channel_high_priority">Gespreksstatus (hoge prioriteit)</string>
     <string name="other_info_notification_channel">Updates en overige info</string>
 
-    <string name="speed_dial_title">🏍️ Snelkeuze</string>
-    <string name="manage_speed_dial">🏍️ Snelkeuze</string>
+    <string name="speed_dial_title">🥏 Snelkeuze</string>
+    <string name="manage_speed_dial">🥏 Snelkeuze</string>
     <string name="speed_dial_label">Tik op een nummer om er een contact aan toe te wijzen. Je kunt dat contact daarna snel bellen door in het kiesscherm lang op het betreffende nummer te drukken.</string>
     
     <string name="group_subsequent_calls">Opeenvolgende gesprekken met hetzelfde nummer groeperen in het gesprekslogboek</string>

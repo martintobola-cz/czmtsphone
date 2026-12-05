@@ -32,6 +32,32 @@ class ShizukuConnectionManager(
 
     companion object {
         private const val PERMISSION_REQUEST_CODE = 204846
+        const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
+
+        private const val ACTION_START_SERVER = "moe.shizuku.privileged.api.START"
+
+        /**
+         * True, když nainstalovaný Shizuku přijímá START/STOP automation intenty (fork).
+         * Oficiální Shizuku je nemá a musí se spouštět ručně.
+         */
+        fun supportsAutomationIntents(context: Context): Boolean {
+            val packageName = getManagerPackageName(context) ?: return false
+            val intent = Intent(ACTION_START_SERVER).setPackage(packageName)
+            return runCatching {
+                context.packageManager.queryBroadcastReceivers(intent, 0).isNotEmpty()
+            }.getOrDefault(false)
+        }
+
+        fun isInstalled(context: Context): Boolean = try {
+            context.packageManager.getPackageInfo(SHIZUKU_PACKAGE, 0)
+            true
+        } catch (_: PackageManager.NameNotFoundException) {
+            false
+        }
+
+        /** Balíček Shizuku manageru (i forku); fallback na oficiální balíček. */
+        fun getManagerPackageName(context: Context): String? =
+            getPackageName(context) ?: SHIZUKU_PACKAGE.takeIf { isInstalled(context) }
 
         fun isAvailable(): Boolean {
             return try {

@@ -25,7 +25,6 @@
         android:maxLines="1"
         android:paddingTop="@dimen/small_margin"
         android:paddingBottom="@dimen/medium_margin"
-        android:textSize="@dimen/small_text_size"
         tools:text="@string/contacts_tab" />
 
 </LinearLayout>

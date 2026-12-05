@@ -213,7 +213,7 @@
     <string name="select_all">Select all</string>
     <string name="create_shortcut">Pin to mainscreen</string>
     <string name="add_number_to_contact">Add number to contact</string>
-    <string name="view_contact_details">View contact details</string>
+    <string name="view_contact_details">Edit contact</string>
     <string name="call_from_sim_1">Call from SIM 1</string>
     <string name="call_from_sim_2">Call from SIM 2</string>
     <string name="send_sms">Send SMS</string>

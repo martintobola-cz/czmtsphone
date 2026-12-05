@@ -18,6 +18,10 @@ import cz.mts.phone.databinding.ActivityManageBlockedNumbersBinding
 import cz.mts.phone.dialogs.AddOrEditBlockedNumberDialog
 import cz.mts.phone.dialogs.ReportedNumbersDialog
 import cz.mts.phone.helpers.BlockedNumbersImportExportHelper
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.StyleSpan
+import android.graphics.Typeface
 
 class ManageBlockedNumbersActivity : BaseSimpleActivity() {
 
@@ -27,6 +31,7 @@ class ManageBlockedNumbersActivity : BaseSimpleActivity() {
         const val EXTRA_ACTION = "extra_action"
         const val ACTION_IMPORT = "action_import"
         const val ACTION_EXPORT = "action_export"
+        private const val STATE_FILTER_QUERY = "blocked_numbers_filter_query"
 
         fun createImportIntent(context: Context) =
             Intent(context, ManageBlockedNumbersActivity::class.java).apply {
@@ -50,6 +55,8 @@ class ManageBlockedNumbersActivity : BaseSimpleActivity() {
 
     private var adapter: BlockedNumbersAdapter? = null
     private var blockedNumbers: List<BlockedNumber> = emptyList()
+    private var visibleBlockedNumbers: List<BlockedNumber> = emptyList()
+    private var filterQuery = ""
 
     private val importExportHelper = BlockedNumbersImportExportHelper(this) { updateBlockedNumbers() }
 
@@ -64,6 +71,7 @@ class ManageBlockedNumbersActivity : BaseSimpleActivity() {
         setContentView(binding.root)
 
         callerIdRequestAttempted = true
+        filterQuery = savedInstanceState?.getString(STATE_FILTER_QUERY).orEmpty()
 
         binding.apply {
             setupEdgeToEdge(padBottomSystem = listOf(manageBlockedNumbersList))
@@ -90,6 +98,11 @@ class ManageBlockedNumbersActivity : BaseSimpleActivity() {
         }
 
         callerIdRequestAttempted = false
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_FILTER_QUERY, filterQuery)
     }
 
     override fun onResume() {
@@ -178,6 +191,7 @@ class ManageBlockedNumbersActivity : BaseSimpleActivity() {
             setOnMenuItemClickListener { item ->
                 when (item.itemId) {
                     R.id.add_a_blocked_number -> openAddBlockedNumberDialog(null)
+                    R.id.filter_blocked_numbers -> openFilterBlockedNumbersDialog()
                     R.id.import_blocked_numbers -> importExportHelper.tryImportBlockedNumbers()
                     R.id.export_blocked_numbers -> importExportHelper.tryExportBlockedNumbers()
                     R.id.reported_spam_numbers -> ReportedNumbersDialog(this@ManageBlockedNumbersActivity)
@@ -288,6 +302,30 @@ class ManageBlockedNumbersActivity : BaseSimpleActivity() {
         )
     }
 
+    private fun openFilterBlockedNumbersDialog() {
+        AddOrEditBlockedNumberDialog.showFilter(this, filterQuery) { query ->
+            filterQuery = query.trim()
+            applyBlockedNumbersFilter()
+            binding.manageBlockedNumbersList.scrollToPosition(0)
+        }
+    }
+
+    private fun applyBlockedNumbersFilter() {
+        val query = filterQuery
+        visibleBlockedNumbers = if (query.isBlank()) {
+            blockedNumbers
+        } else {
+            blockedNumbers.filter { item ->
+                item.number.contains(query, ignoreCase = true) ||
+                    item.normalizedNumber.contains(query, ignoreCase = true) ||
+                    item.numberToCompare.contains(query, ignoreCase = true) ||
+                    item.contactName?.contains(query, ignoreCase = true) == true
+            }
+        }
+        adapter?.updateItems(visibleBlockedNumbers)
+        updateUiState()
+    }
+
     private fun updateUiState() {
         val hasPermission = isDefaultDialer()
         binding.apply {
@@ -301,6 +339,33 @@ class ManageBlockedNumbersActivity : BaseSimpleActivity() {
                     manageBlockedNumbersPlaceholderButton.setText(R.string.set_as_default)
                     manageBlockedNumbersPlaceholderButton.setTextColor(getProperPrimaryColor())
                     manageBlockedNumbersPlaceholderButton.setOnClickListener { maybeSetDefaultCallerIdApp() }
+                }
+
+                filterQuery.isNotBlank() && visibleBlockedNumbers.isEmpty() -> {
+                    manageBlockedNumbersList.beGone()
+                    manageBlockedNumbersPlaceholderHolder.beVisible()
+
+                    val text = getString(R.string.blocked_numbers_no_filter_results, filterQuery)
+                    val spannable = SpannableString(text)
+
+                    val start = text.indexOf(filterQuery)
+                    if (start >= 0) {
+                        spannable.setSpan(
+                            StyleSpan(Typeface.BOLD),
+                            start,
+                            start + filterQuery.length,
+                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                        )
+                    }
+
+                    manageBlockedNumbersPlaceholder.text = spannable
+
+                    manageBlockedNumbersPlaceholderButton.setText(R.string.clear_blocked_numbers_filter)
+                    manageBlockedNumbersPlaceholderButton.setTextColor(getProperPrimaryColor())
+                    manageBlockedNumbersPlaceholderButton.setOnClickListener {
+                        filterQuery = ""
+                        applyBlockedNumbersFilter()
+                    }
                 }
 
                 blockedNumbers.isEmpty() -> {
@@ -328,8 +393,7 @@ class ManageBlockedNumbersActivity : BaseSimpleActivity() {
                 runOnUiThread {
 
                     blockedNumbers = list
-                    adapter?.updateItems(list)
-                    updateUiState()
+                    applyBlockedNumbersFilter()
 
                     if (list.isNotEmpty())  {
                         callerIdRequestAttempted = bOnCreate

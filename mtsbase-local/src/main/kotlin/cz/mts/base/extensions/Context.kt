@@ -43,7 +43,8 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-
+import android.view.WindowManager
+import android.graphics.Point
 
 fun Context.getSharedPrefs() = getSharedPreferences(PREFS_KEY, Context.MODE_PRIVATE)
 
@@ -292,6 +293,16 @@ fun Context.getFontSizeText() = getString(
     }
 )
 
+val Context.windowManager: WindowManager get() = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+
+val Context.usableScreenSize: Point
+    get() {
+        val size = Point()
+        windowManager.defaultDisplay.getSize(size)
+        return size
+    }
+
+
 fun Context.getTextSize() = when (baseConfig.fontSize) {
     FONT_SIZE_SMALL -> resources.getDimension(R.dimen.smaller_text_size)
     FONT_SIZE_MEDIUM -> resources.getDimension(R.dimen.bigger_text_size)
@@ -368,11 +379,14 @@ fun Context.getBlockedNumbersWithContact(callback: (ArrayList<BlockedNumber>) ->
             blockedNumbers.add(blockedNumber)
         }
 
-        val blockedNumbersPair = blockedNumbers.partition { it.contactName != null }
-        val blockedNumbersWithNameSorted = blockedNumbersPair.first.sortedBy { it.contactName }
-        val blockedNumbersNoNameSorted = blockedNumbersPair.second.sortedBy { it.number }
+        //nejdřív čísla s kontaktem podle jména (A–Z), pod nimi čísla bez kontaktu (včetně masek) podle textu čísla.
+        //val blockedNumbersPair = blockedNumbers.partition { it.contactName != null }
+        //val blockedNumbersWithNameSorted = blockedNumbersPair.first.sortedBy { it.contactName }
+        //val blockedNumbersNoNameSorted = blockedNumbersPair.second.sortedBy { it.number }
 
-        callback(ArrayList(blockedNumbersWithNameSorted + blockedNumbersNoNameSorted))
+        //callback(ArrayList(blockedNumbersWithNameSorted + blockedNumbersNoNameSorted))
+
+        callback(ArrayList(blockedNumbers.sortedByDescending { it.id }))
     }
 }
 
@@ -716,3 +730,6 @@ fun Context.isAppInstalled(packageName: String): Boolean {
         false
     }
 }
+
+
+

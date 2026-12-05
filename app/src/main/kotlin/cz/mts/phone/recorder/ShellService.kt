@@ -3,6 +3,7 @@ package cz.mts.phone.recorder
 import android.content.Context
 import android.os.ParcelFileDescriptor
 import androidx.annotation.Keep
+import cz.mts.phone.recorder.nativeaudio.NativePcmPipeline
 import kotlin.system.exitProcess
 
 private const val TAG = "ShellService"
@@ -22,6 +23,8 @@ private const val TAG = "ShellService"
 class ShellService : IShellService.Stub {
 
     private val audioPipeline by lazy { ShellAudioPipeline() }
+    private val nativePipeline by lazy { NativePcmPipeline() }
+    private var useNative: Boolean? = null
 
     @Keep
     constructor() : this(null)
@@ -33,17 +36,32 @@ class ShellService : IShellService.Stub {
         RecorderLog.i(TAG, "ShellService process started, UID=${android.os.Process.myUid()}")
     }
 
+    @Synchronized
     override fun startRecording(
         audioSource: String,
         audioCodec: String,
         audioBitRate: Int,
         serverPath: String
     ): ParcelFileDescriptor? {
-        return audioPipeline.startCapture(audioSource, audioCodec, audioBitRate, serverPath)
+        if (useNative != null) return null
+        val native = serverPath.isEmpty()
+        val pipe = if (native) nativePipeline.startCapture(audioSource)
+            else audioPipeline.startCapture(audioSource, audioCodec, audioBitRate, serverPath)
+        if (pipe != null) useNative = native
+        return pipe
     }
 
+    @Synchronized
     override fun stopRecording() {
-        audioPipeline.stopCapture()
+        try {
+            when (useNative) {
+                true -> nativePipeline.stopCapture()
+                false -> audioPipeline.stopCapture()
+                null -> Unit
+            }
+        } finally {
+            useNative = null
+        }
     }
 
     /** Vrátí a vyprázdní záznamy logu z tohoto (shell) procesu. */

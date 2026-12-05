@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.*
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.LayerDrawable
 import android.net.Uri
 import android.provider.ContactsContract.CommonDataKinds.Event
 import android.provider.ContactsContract.CommonDataKinds.Organization
@@ -407,6 +408,13 @@ class SimpleContactsHelper(val context: Context) {
             }
             callback()
         }
+    }
+
+    fun getColoredGroupIcon(title: String): Drawable {
+        val icon = context.resources.getDrawable(R.drawable.ic_group_circle_bg)
+        val bgColor = letterBackgroundColors[Math.abs(title.hashCode()) % letterBackgroundColors.size].toInt()
+        (icon as LayerDrawable).findDrawableByLayerId(R.id.attendee_circular_background).applyColorFilter(bgColor)
+        return icon
     }
 
     fun getShortcutImage(path: String, placeholderName: String, callback: (image: Bitmap) -> Unit) {

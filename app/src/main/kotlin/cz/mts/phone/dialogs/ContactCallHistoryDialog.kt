@@ -1,6 +1,7 @@
 package cz.mts.phone.dialogs
 
 import android.provider.CallLog.Calls
+import android.telecom.PhoneAccountHandle
 import android.util.TypedValue
 import android.view.LayoutInflater
 import androidx.appcompat.app.AlertDialog
@@ -29,7 +30,8 @@ class ContactCallHistoryDialog(
     private val recentsFragment: RecentsFragment,
     private val contactName: String,
     private val sUri : String?,
-    private val bContact: Boolean
+    private val iContact: Int, //0 číslo, 1, hidden call, 2 uložený kontakt
+    private val phoneHandler: PhoneAccountHandle?
 ) {
 
     private val binding = DialogContactCallHistoryBinding.inflate(LayoutInflater.from(activity))
@@ -41,16 +43,16 @@ class ContactCallHistoryDialog(
         binding.contactHistoryList.adapter = adapter
 
         binding.contactHistoryName.apply {
-            text = if (bContact) contactName
+            text = if (iContact != 0) contactName
                    else numberForRecents(contactName, format = activity.config.formatPhoneNumbers)
             setTextColor(activity.getProperTextColor())
             setTextSize(TypedValue.COMPLEX_UNIT_PX, activity.getTextSize() * 1.1f)
         }
 
         setupStatsIcons()
-        refreshList()
+        refreshList(iContact, phoneHandler)
 
-        recentsFragment.onKnownContactCallsChanged = { activity.runOnUiThread { refreshList() } }
+        recentsFragment.onKnownContactCallsChanged = { activity.runOnUiThread { refreshList(iContact, phoneHandler) } }
 
         val dialog = AlertDialog.Builder(activity)
             .setView(binding.root)
@@ -68,8 +70,8 @@ class ContactCallHistoryDialog(
         activity.styleDialog(dialog)
     }
 
-    private fun refreshList() {
-        val calls = recentsFragment.getCallsForContact(contactName)
+    private fun refreshList(iContact: Int, phoneHandler: PhoneAccountHandle?) {
+        val calls = recentsFragment.getCallsForNumberOrContact(contactName, iContact, phoneHandler)
         adapter.submitList(calls)
         updateStats(calls)
 

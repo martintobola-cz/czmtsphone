@@ -179,7 +179,7 @@
     <string name="select_all">Alle auswählen</string>
     <string name="create_shortcut">Verknüpfung erstellen</string>
     <string name="add_number_to_contact">Nummer zu Kontakt hinzufügen</string>
-    <string name="view_contact_details">Kontaktdetails anzeigen</string>
+    <string name="view_contact_details">Kontakt bearbeiten</string>
     <string name="call_from_sim_1">Von SIM 1 anrufen</string>
     <string name="call_from_sim_2">Von SIM 2 anrufen</string>
     <string name="send_sms">SMS senden</string>

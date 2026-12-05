@@ -6,22 +6,10 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import cz.mts.base.extensions.isAppInstalled
+import cz.mts.phone.models.CallFilterResult
+import cz.mts.phone.models.SpamReportResult
 
-
-data class CallFilterResult(
-    val ok: Boolean,
-    val label: String,
-    val status: String,
-    val normalizedNumber: String,
-    val iResultPositive : Int,
-    val iResultNegative : Int,
-    val iResultNeutral : Int,
-    val source: String,
-    val apiVersion: Int,
-    val error: String? = null
-)
-
-fun getCallFilterInfo(context: Context, phoneNumber: String, callback: (CallFilterResult?) -> Unit) {
+fun getCallFilterInfo(context: Context, phoneNumber: String, e164phoneNumber: String, region: String, callback: (CallFilterResult?) -> Unit) {
     if (phoneNumber.isBlank()) {
         callback(null)
         return
@@ -42,7 +30,11 @@ fun getCallFilterInfo(context: Context, phoneNumber: String, callback: (CallFilt
                 Uri.parse(sUri),
                 "lookup_number",
                 null,
-                Bundle().apply { putString("phone_number", phoneNumber) }
+                Bundle().apply {
+                    putString("phone_number", phoneNumber)
+                    putString("region", region)
+                    putString("e164_phone_number", e164phoneNumber)
+                }
             )
             if (bundle != null) {
                 CallFilterResult(
@@ -54,6 +46,7 @@ fun getCallFilterInfo(context: Context, phoneNumber: String, callback: (CallFilt
                     iResultNegative = bundle.getInt("negative_rating_count", 0),
                     iResultNeutral = bundle.getInt("neutral_rating_count", 0),
                     source = bundle.getString("source").orEmpty(),
+                    spamCheckSource = bundle.getInt("spamCheckSource", 1), //default je callfilter.app check
                     apiVersion = bundle.getInt("api_version", 0),
                     error = bundle.getString("error"),
                 )
@@ -67,15 +60,6 @@ fun getCallFilterInfo(context: Context, phoneNumber: String, callback: (CallFilt
         }
     }.start()
 }
-
-data class SpamReportResult(
-    val ok: Boolean,
-    val httpCode: Int,
-    val inserted: Int,
-    val failed: Int,
-    val error: String,
-    val alreadyReported: Boolean = false   // true = číslo už bylo dříve nahlášeno, na server se nic neposílalo
-)
 
 /**
  * Zavolá report_spam v cz.mts.callfilter (hlášení umí jen tato aplikace, ne callfilter.app).

@@ -1,7 +1,6 @@
 package cz.mts.phone.activities
 
 import android.Manifest
-import android.bluetooth.le.AdvertiseSettings
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -24,6 +23,7 @@ import cz.mts.phone.dialogs.ManageVisibleTabsDialog
 import cz.mts.phone.extensions.canLaunchAccountsConfiguration
 import cz.mts.phone.extensions.launchAccountsConfiguration
 import cz.mts.phone.helpers.OverlayColors
+import cz.mts.phone.helpers.SimCache
 import cz.mts.phone.helpers.SmsQuickReplyOverlay
 import java.util.Locale
 import kotlin.system.exitProcess
@@ -68,6 +68,7 @@ class SettingsActivity : SimpleActivity() {
     override fun onDestroy() {
         super.onDestroy()
         // Stačí jen zde – onDestroy se volá po onPause, duplicita odstraněna
+        SimCache.invalidate()
         invalidateRegionCache()
         dismissSmsOverlay()
     }

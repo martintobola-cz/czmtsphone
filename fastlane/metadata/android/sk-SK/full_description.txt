@@ -9,7 +9,7 @@ Hľadáte bezpečnú, jednoduchú a spoľahlivú aplikáciu na volanie, ktorá V
 <br><b>👨‍👩‍👧 Koniec nevyžiadaným hovorom:<br></b> aktivujte jediný checkbox a dovolajú sa Vám len čísla z uložených kontaktov (spam, podvody a otravné call centrá majú smolu), perfektné pre 👶 deti a 👵 seniorov
 <br><b>🎙️ Nahrávanie hovorov:<br></b> hoci posledná verzia Androidu nahrávanie hovorov pre nesystémové aplikácie prísne zakazujú, tak v spojení so Shizuku bude nahrávanie hovorov fungovať aj s touto telefónnou aplikáciou
 <br><b>💻 Open-source (GNU/GPL v3):<br></b> kód si môžete kedykoľvek stiahnuť z môjho webu (<a href="https://mts.speccy.cz/mtsphone.htm">mts.speccy.cz/mtsphone.htm</a>) alebo <a href="https://github.com/martintobola-cz/czmtsphone">GitHubu</a> a prekontrolovať
-<br><br><b>Príbeh aplikácie 🛠️</b>
+<br><br><b>Príbeh aplikácie 📚</b>
 <br>Pôvodnú aplikáciu vytvoril slovenský autor Tibor Kaputa (Simple Mobile Tools). Bohužiaľ ju predal a nová izraelská spoločnosť ihneď nasadila predražené predplatné a reklamy. Logicky na to vznikol nový smer, najprv indický fork Fossify a následne aj tento môj český fork, ktorý vracia aplikáciu späť do správnych koľají a pružne reaguje na Vaše pripomienky 💪
 <br><br><b>Pomôžte aplikácii rast 🚀</b>
 <br>Budem rád za každú recenziu aj nápad na vylepšenie. Len prosím 🙏 myslite na hlavnú myšlienku: jednoduchosť a funkčnosť!

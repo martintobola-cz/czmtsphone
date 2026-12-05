@@ -4,10 +4,30 @@
     xmlns:tools="http://schemas.android.com/tools"
     tools:ignore="AppCompatResource,AlwaysShowAction">
     <item
+        android:id="@+id/cab_remove"
+        android:icon="@drawable/ic_delete_vector"
+        android:title="@string/delete"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/cab_view_notes"
+        android:icon="@drawable/ic_notepad_vector"
+        android:title="@string/show_notes"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/cab_add_number"                 
+        android:icon="@drawable/ic_add_person_vector"
+        android:title="@string/add_number_to_contact"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/cab_send_sms"
+        android:icon="@drawable/ic_sms_vector"
+        android:title="@string/send_sms"
+        app:showAsAction="always" />
+    <item
         android:id="@+id/cab_show_call_details"
         android:title="@string/show_call_details"
         app:showAsAction="never" />
- <item
+    <item
         android:id="@+id/cab_view_recents"
         android:title="@string/call_history_tab"
         app:showAsAction="never" />
@@ -22,29 +42,14 @@
         android:title="@string/call_from_sim_2"
         app:showAsAction="never" />
     <item
-        android:id="@+id/cab_remove"
-        android:icon="@drawable/ic_delete_vector"
-        android:title="@string/delete"
-        app:showAsAction="always" />
+        android:id="@+id/cab_block_number"
+        android:icon="@drawable/ic_minus_circle_vector"
+        android:title="@string/block_number"
+        app:showAsAction="never" />
     <item
         android:id="@+id/cab_view_details"
         android:icon="@drawable/ic_view_contact_details_vector"
         android:title="@string/view_contact_details"
-        app:showAsAction="always" />
-    <item
-        android:id="@+id/cab_add_number"
-        android:icon="@drawable/ic_add_person_vector"
-        android:title="@string/add_number_to_contact"
-        app:showAsAction="always" />
-    <item
-        android:id="@+id/cab_send_sms"
-        android:icon="@drawable/ic_sms_vector"
-        android:title="@string/send_sms"
-        app:showAsAction="always" />
-    <item
-        android:id="@+id/cab_block_number"
-        android:icon="@drawable/ic_minus_circle_vector"
-        android:title="@string/block_number"
         app:showAsAction="never" />
     <item
         android:id="@+id/cab_copy_number"

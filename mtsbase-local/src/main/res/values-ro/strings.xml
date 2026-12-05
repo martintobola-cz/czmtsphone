@@ -191,7 +191,7 @@
     <string name="select_all">Selectați tot</string>
     <string name="create_shortcut">Creați o scurtătură</string>
     <string name="add_number_to_contact">Adăugați numărul la contact</string>
-    <string name="view_contact_details">Vezi detalii de contact</string>
+    <string name="view_contact_details">Editează contactul</string>
     <string name="call_from_sim_1">Apelaţi folosind SIM 1</string>
     <string name="call_from_sim_2">Apelaţi folosind SIM 2</string>
     <string name="send_sms">Trimiteți SMS</string>

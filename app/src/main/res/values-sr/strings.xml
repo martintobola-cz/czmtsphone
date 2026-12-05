@@ -2,6 +2,44 @@
 <resources>
 <string name="app_launcher_name">Телефон</string>
 
+    <string name="filter_blocked_numbers">Филтер 🔍</string>
+    <string name="filter_blocked_numbers_helper_text">Унесите број, име или њихов део. Оставите поље празно да обришете филтер и видите све блокиране бројеве.</string>
+    <string name="blocked_numbers_no_filter_results">Ниједан унос не одговара филтеру %1$s</string>
+    <string name="clear_blocked_numbers_filter">Обриши филтер</string>
+    <string name="unblock_number">Деблокирај број</string>
+    <string name="block_number_success">Број је блокиран</string>
+    <string name="block_number_fail">Грешка, број није блокиран</string>
+    <string name="unblock_number_success">Број је деблокиран</string>
+    <string name="unblock_number_fail">Грешка, број није деблокиран</string>
+    <string name="numbers_blocked_ok">Блокирано:</string>
+    <string name="numbers_unblocked_ok">Деблокирано:</string>
+    <string name="numbers_block_failed">Грешка при блокирању:</string>
+    <string name="numbers_unblock_failed">Грешка при деблокирању:</string>
+    <string name="unblock_confirmation">Да ли сте сигурни да желите да деблокирате %s?</string>
+    <string name="contact_notes_save_changes">Сачувати измене?</string>
+    <string name="contact_notes_save">Сачувај</string>
+    <string name="contact_notes_discard">Одбаци</string>
+    <string name="contact_notes_delete_confirm">Да ли сте сигурни да желите да обришете?</string>
+    <string name="contact_notes_title">Белешка уз контакт</string>
+    <string name="notes_edit">Измени белешку</string>
+    <string name="notes_save">Сачувај белешку</string>
+    <string name="notes_delete">Обриши белешку</string>
+    <string name="show_notes">Прикажи белешке</string>
+    <string name="hide_notes">Сакриј белешке</string>
+    <string name="quick_sms_sending">Слање поруке…</string>
+    <string name="quick_sms_waiting">Чекање на резултат… %1$d с</string>
+    <string name="quick_sms_sent">SMS је успешно послат</string>
+    <string name="quick_sms_failed">SMS није послат: %1$s</string>
+    <string name="quick_sms_emoji_ok">✅</string>
+    <string name="quick_sms_emoji_error">⚠️</string>
+    <string name="quick_sms_error_no_service">нема сигнала</string>
+    <string name="quick_sms_error_radio_off">радио је искључен (режим рада у авиону?)</string>
+    <string name="quick_sms_error_null_pdu">неважећа порука</string>
+    <string name="quick_sms_error_generic">општа грешка (кредит, SIM, мрежа)</string>
+    <string name="quick_sms_error_code">код грешке %1$d</string>
+    <string name="quick_sms_error_timeout">систем није одговорио у року од %1$d с (SMS је можда ипак послат)</string>
+
+
 <string name="scrcpy_missing_title">Недостаје scrcpy-server</string>
 <string name="scrcpy_missing_message">За снимање позива ова апликација користи scrcpy-server-v%1$s са GitHub-а. Користите дугме „Преузми“ да преузмете потребну датотеку, а затим „Увези“. Раније је ова датотека била део апликације, али правила F-Droid-а забрањују преузимање и додавање бинарних датотека са интернета током изградње.</string>
 <string name="scrcpy_missing_message_snack_bar">Снимање позива је омогућено, али неће радити јер недостаје датотека scrcpy-server.jar</string>
@@ -64,7 +102,7 @@
 
 <string name="allow_record_calls">Дозволи снимање позива</string>
 <string name="call_recording_title">Снимање позива</string>
-<string name="call_recording_info">Обавештење о снимању позива:\n\nСнимање телефонских позива може подлегати законским прописима, ограничењима или обавези обавештавања учесника позива, односно прибављања њихове сагласности, у неким земљама или под одређеним околностима.\n\nПре коришћења ове функције уверите се да је њено коришћење у складу са законима и другим правилима која важе у вашој земљи или на вашој локацији.\n\nИсључиво сте ви одговорни за начин на који користите функцију снимања позива, укључујући поштовање свих важећих законских обавеза и прибављање сваке потребне сагласности.\n\nПрограмер апликације не пружа правне савете и није одговоран за коришћење ове функције супротно важећим законима.\n\nКоришћењем функције снимања позива потврђујете да сте прочитали и разумели ово обавештење и да га прихватате.\n\nСнимање је реализовано помоћу апликације Shizuku (moe.shizuku.privileged.api), коју можете преузети са https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi\n\nАпликација My phone покреће и зауставља Shizuku преко интента (moe.shizuku.privileged.api.START / STOP). Међутим, овде морате унети Shizuku кључ за ауторизацију. Кључ можете пронаћи након инсталације Shizuku тако што ћете додирнути „Show intents“ у одељку „Control Shizuku using automation apps“.</string>
+<string name="call_recording_info">Обавештење о снимању позива:\n\nСнимање телефонских позива може подлегати законским прописима, ограничењима или обавези обавештавања учесника позива, односно прибављања њихове сагласности, у неким земљама или под одређеним околностима.\n\nПре коришћења ове функције уверите се да је њено коришћење у складу са законима и другим правилима која важе у вашој земљи или на вашој локацији.\n\nИсључиво сте ви одговорни за начин на који користите функцију снимања позива, укључујући поштовање свих важећих законских обавеза и прибављање сваке потребне сагласности.\n\nПрограмер апликације не пружа правне савете и није одговоран за коришћење ове функције супротно важећим законима.\n\nКоришћењем функције снимања позива потврђујете да сте прочитали и разумели ово обавештење и да га прихватате.\n\nСнимање је реализовано помоћу апликације Shizuku (moe.shizuku.privileged.api), коју можете преузети са https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi\n </string>
 <string name="call_recording_agree">Потврђујем и слажем се</string>
 <string name="call_recording_key_hint">Shizuku кључ за ауторизацију</string>
 <string name="call_recording_key_invalid">Неисправан кључ</string>
@@ -266,8 +304,8 @@
     <string name="call_notification_channel_high_priority">Статус позива (висок приоритет)</string>
     <string name="other_info_notification_channel">Ажурирања и остале информације</string>
 
-    <string name="speed_dial_title">🏍️ Брзо бирање</string>
-    <string name="manage_speed_dial">🏍️ Брзо бирање</string>
+    <string name="speed_dial_title">🥏 Брзо бирање</string>
+    <string name="manage_speed_dial">🥏 Брзо бирање</string>
     <string name="speed_dial_label">Додирните број да бисте му доделили контакт. Затим можете брзо позвати тај контакт дугим притиском на одговарајући број на тастатури.</string>
 
     <string name="group_subsequent_calls">Групиши узастопне позиве са истим бројем у евиденцији позива</string>

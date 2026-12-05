@@ -3,10 +3,13 @@ package cz.mts.phone.dialogs
 import android.view.LayoutInflater
 import androidx.appcompat.app.AlertDialog
 import cz.mts.base.activities.BaseSimpleActivity
+import cz.mts.base.extensions.getProperPrimaryColor
 import cz.mts.base.extensions.getProperTextColor
 import cz.mts.base.extensions.isValidNegativeBlockedNumberRule
+import cz.mts.base.extensions.showKeyboard
 import cz.mts.base.extensions.styleDialog
 import cz.mts.base.extensions.toast
+import cz.mts.base.extensions.updateTextColors
 import cz.mts.base.models.BlockedNumber
 import cz.mts.phone.R
 import cz.mts.phone.databinding.DialogAddBlockedNumberBinding
@@ -23,20 +26,51 @@ import cz.mts.phone.databinding.DialogAddBlockedNumberBinding
  * onDelete/onSave pracují rovnou s číslem jako String, protože Context.addBlockedNumber(number: String)
  * a Context.deleteBlockedNumber(number: String) v cz.mts.base.extensions berou String, ne BlockedNumber.
  */
-class AddOrEditBlockedNumberDialog(
+class AddOrEditBlockedNumberDialog private constructor(
     private val activity: BaseSimpleActivity,
     private val blockedNumber: BlockedNumber?,
     private val onDelete: (String) -> Unit,
     private val onSave: (String) -> Unit,
+    private val filterQuery: String? = null,
 ) {
+
+    // Zachováno původní veřejné API pro přidávání a editaci.
+    constructor(
+        activity: BaseSimpleActivity,
+        blockedNumber: BlockedNumber?,
+        onDelete: (String) -> Unit,
+        onSave: (String) -> Unit,
+    ) : this(activity, blockedNumber, onDelete, onSave, null)
+
+    companion object {
+        fun showFilter(
+            activity: BaseSimpleActivity,
+            currentQuery: String,
+            onFilter: (String) -> Unit,
+        ) {
+            AddOrEditBlockedNumberDialog(activity, null, {}, onFilter, currentQuery)
+        }
+    }
 
     init {
         val binding = DialogAddBlockedNumberBinding.inflate(LayoutInflater.from(activity))
-        binding.addBlockedNumberEdittext.setText(blockedNumber?.number.orEmpty())
+        binding.addBlockedNumberEdittext.setText(filterQuery ?: blockedNumber?.number.orEmpty())
+        if (filterQuery != null) {
+            binding.addBlockedNumberHelperText.setText(R.string.filter_blocked_numbers_helper_text)
+        }
 
         val properTextColor = activity.getProperTextColor()
         binding.addBlockedNumberEdittext.setTextColor(properTextColor)
         binding.addBlockedNumberHelperText.setTextColor(properTextColor)
+
+        // ikona pro vymazání textu: obarvená dle barvy textu
+        binding.addBlockedNumberClear.apply {
+            setColorFilter(activity.getProperPrimaryColor())
+            setOnClickListener {
+                binding.addBlockedNumberEdittext.text?.clear()
+                binding.addBlockedNumberEdittext.requestFocus()
+            }
+        }
 
         val builder = AlertDialog.Builder(activity)
             .setView(binding.root)
@@ -51,11 +85,24 @@ class AddOrEditBlockedNumberDialog(
 
         dialog.show()
         activity.styleDialog(dialog)
+        // obarví outlined box (rámeček, kurzor) stejně jako v ShizukuAuthKeyActivity
+        activity.updateTextColors(binding.root)
+
+        // focus do pole, klávesnice hned a kurzor na konci případného textu
+        dialog.showKeyboard(binding.addBlockedNumberEdittext)
 
         dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setOnClickListener {
+            val rawInput = binding.addBlockedNumberEdittext.text.toString()
+            if (filterQuery != null) {
+                // Filtr přijímá libovolný text včetně prázdného vstupu.
+                onSave(rawInput.trim())
+                dialog.dismiss()
+                return@setOnClickListener
+            }
+
             // plná klávesnice umožní zadat cokoliv; povolené jsou jen číslice, wildcardy * ?,
             // "+" na začátku a "!" na začátku (negativní pravidlo, např. !+420* = zablokuj vše, co nezačíná +420)
-            val number = sanitizeBlockedNumberInput(binding.addBlockedNumberEdittext.text.toString())
+            val number = sanitizeBlockedNumberInput(rawInput)
             if (!isValidBlockedNumberInput(number)) {
                 activity.toast(R.string.block_error_string_value)
                 return@setOnClickListener

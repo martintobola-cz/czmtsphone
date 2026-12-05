@@ -15,6 +15,7 @@ import cz.mts.base.extensions.getProperTextColor
 import cz.mts.base.extensions.styleDialog
 import cz.mts.phone.R
 import cz.mts.phone.extensions.audioManager
+import cz.mts.phone.models.RouteItem
 
 class AudioOutputRoutingHelper(private val context: BaseSimpleActivity) {
 
@@ -213,13 +214,6 @@ class AudioOutputRoutingHelper(private val context: BaseSimpleActivity) {
 
         CallManager.setAudioRoute(route)
     }
-
-    data class RouteItem(
-        val label: String,
-        val icon: String,
-        val type: RouteType,
-        val device: AudioDeviceInfo? = null
-    )
 
     enum class RouteType {
         EARPIECE,

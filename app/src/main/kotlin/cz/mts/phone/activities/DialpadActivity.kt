@@ -3,6 +3,7 @@ package cz.mts.phone.activities
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -11,6 +12,8 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import androidx.annotation.RequiresApi
+import androidx.core.os.ConfigurationCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.net.toUri
 import androidx.core.view.isVisible
@@ -25,10 +28,12 @@ import cz.mts.phone.R
 import cz.mts.phone.adapters.ContactsAdapter
 import cz.mts.phone.databinding.ActivityDialpadBinding
 import cz.mts.phone.extensions.*
+import cz.mts.phone.helpers.CacheContacts
 import cz.mts.phone.helpers.CallHelper
 import cz.mts.phone.helpers.CallHelper.EXTRA_PHONE_NUMBER
 import cz.mts.phone.helpers.ToneGeneratorHelper
 import kotlinx.coroutines.*
+import java.text.Normalizer
 import java.util.Locale
 import kotlin.math.roundToInt
 import cz.mts.base.extensions.baseConfig as config
@@ -40,6 +45,34 @@ class DialpadActivity : SimpleActivity() {
 
     private var allContacts = ArrayList<Contact>()
     private var bAllContactsLoaded = false
+    private var indexJob: Job? = null
+    private var loadGeneration = 0
+    private var loadingContacts = false
+    private var indexedSettings: T9Settings? = null
+    private var t9Index: List<T9Entry> = emptyList()
+
+    private data class T9Settings(val enabled: Boolean, val locale: Locale)
+    private data class T9Key(val digits: String, val ranges: List<IntRange>) {
+        fun match(query: String): List<IntRange> {
+            val start = digits.indexOf(query)
+            if (query.isEmpty() || start < 0) return emptyList()
+            return ranges.subList(start, start + query.length).distinct()
+        }
+    }
+    private data class T9Entry(val contact: Contact, val name: String, val keys: List<T9Key>)
+    private data class T9Result(
+        val contacts: List<Contact>,
+        val highlights: Map<Pair<String, Int>, ContactsAdapter.NameHighlight> = emptyMap()
+    )
+    private val t9IgnoredChars = "[\\p{P}\\s\\p{Z}]+".toRegex()
+    private val hanRegex = "\\p{IsHan}".toRegex()
+    // Kana včetně prodloužení samohlásky a poloviční šířky katakany.
+    // Kanji (Han) sem úmyslně nepatří.
+    private val kanaRegex = "[\\p{IsHiragana}\\p{IsKatakana}\\u30FC\\uFF70\\uFF9E\\uFF9F]".toRegex()
+    private val extraLatin = mapOf(
+        'đ' to '3', 'ø' to '6', 'æ' to '2', 'œ' to '6',
+        'ß' to '7', 'ð' to '3', 'þ' to '8', 'ł' to '5', 'ı' to '4'
+    )
     private var speedDialValues = ArrayList<SpeedDial>()
     private var toneGeneratorHelper: ToneGeneratorHelper? = null
 
@@ -106,12 +139,15 @@ class DialpadActivity : SimpleActivity() {
         )
     )
 
-    /** Aktivní rozložení podle jazyka systému; null = žádná cyrilice. */
+    /** Jazyk prostředků aplikace, nikoli Locale.getDefault(). */
     private var cyrillicLayout: CyrillicLayout? = null
 
-    private fun resolveCyrillicLayout(): CyrillicLayout? {
-        val locale = Locale.getDefault()
-        // Srbská latinka (sr-Latn) cyrilické popisky nepotřebuje
+    private fun appLocale(): Locale =
+        ConfigurationCompat.getLocales(resources.configuration)[0] ?: Locale.ROOT
+
+    private fun currentT9Settings() = T9Settings(config.enableT9dialpad, appLocale())
+
+    private fun resolveCyrillicLayout(locale: Locale): CyrillicLayout? {
         if (locale.language == "sr" && locale.script == "Latn") return null
         return cyrillicLayouts[locale.language]
     }
@@ -130,7 +166,7 @@ class DialpadActivity : SimpleActivity() {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
 
-        cyrillicLayout = resolveCyrillicLayout()
+        cyrillicLayout = resolveCyrillicLayout(appLocale())
 
         binding.apply {
             setupEdgeToEdge(padBottomImeAndSystem = listOf(dialpadList, dialpadHolder))
@@ -155,14 +191,9 @@ class DialpadActivity : SimpleActivity() {
             dialpadInput.disableKeyboard()
         }
 
-        ContactsHelper(this).getContacts(showOnlyContactsWithNumbers = true) { contacts ->
-            allContacts = contacts
-            bAllContactsLoaded = true
-            runOnUiThread {
-                val prefilledNumber = checkDialIntent()
-                dialpadValueChanged(prefilledNumber.orEmpty())
-            }
-        }
+        // Intent zpracujeme hned; pozdější načtení cache nepřepíše rozepsané číslo.
+        checkDialIntent()
+        reloadDialpadContacts()
 
         val primaryColor = getProperPrimaryColor()
         binding.apply {
@@ -187,6 +218,12 @@ class DialpadActivity : SimpleActivity() {
         updateTextColors(binding.dialpadHolder)
         binding.dialpadClearChar.applyColorFilter(getProperTextColor())
         setupTopAppBar(binding.dialpadAppbar, NavigationIcon.Arrow)
+        val settings = currentT9Settings()
+        cyrillicLayout = resolveCyrillicLayout(settings.locale)
+        setupCyrillicLabels()
+        if (!loadingContacts && (CacheContacts.bInvalidateCache || indexedSettings != settings)) {
+            reloadDialpadContacts()
+        }
     }
 
     override fun onDestroy() {
@@ -196,6 +233,8 @@ class DialpadActivity : SimpleActivity() {
         toneGeneratorHelper = null
         longPressHandler.removeCallbacksAndMessages(null)
         filterJob?.cancel()
+        indexJob?.cancel()
+        loadGeneration++
     }
 
     // ── Setup helpers ────────────────────────────────────────────────────────
@@ -232,7 +271,10 @@ class DialpadActivity : SimpleActivity() {
      * Nahradí latinské popisky pod číslicemi cyrilicí podle aktivního rozložení.
      */
     private fun setupCyrillicLabels() {
-        val layout = cyrillicLayout ?: return  // Žádná cyrilice – popisky zůstanou latinské
+        val lettersByDigit = cyrillicLayout?.letters ?: mapOf(
+            2 to "ABC", 3 to "DEF", 4 to "GHI", 5 to "JKL",
+            6 to "MNO", 7 to "PQRS", 8 to "TUV", 9 to "WXYZ"
+        )
 
         binding.dialpadWrapper.apply {
             val digitViews = mapOf(
@@ -242,7 +284,7 @@ class DialpadActivity : SimpleActivity() {
                 8 to dialpad8Letters, 9 to dialpad9Letters
             )
 
-            layout.letters.forEach { (digit, letters) ->
+            lettersByDigit.forEach { (digit, letters) ->
                 digitViews[digit]?.text = letters  // nahradí latinské ABC (místo append)
             }
 
@@ -307,7 +349,7 @@ class DialpadActivity : SimpleActivity() {
                     .replace("%20", "")
                     .replace("%2B", "+")
                     .replace("%3A", "")
-            , true) // pokud *# tak s číslem nic nedělá a vrátí ho jak bylo!!!
+                , true) // pokud *# tak s číslem nic nedělá a vrátí ho jak bylo!!!
         }
 
         return if (cleanedNumber.isNotBlank()) {
@@ -339,46 +381,90 @@ class DialpadActivity : SimpleActivity() {
     }
 
 
-    private fun dialpadValueChanged(text: String) {
-        val len = text.length
-        if (len > 8 && text.startsWith("*#*#") && text.endsWith("#*#*")) {
-            handleSecretCode(text.substring(4, text.length - 4))
-            return
-        }
-
-        (binding.dialpadList.adapter as? ContactsAdapter)?.finishActMode()
-
-        // Zrušit předchozí běžící filtraci – řeší race condition při rychlém psaní
+    private fun reloadDialpadContacts() {
+        val generation = ++loadGeneration
+        loadingContacts = true
         filterJob?.cancel()
-        filterJob = lifecycleScope.launch {
-            val filtered = withContext(Dispatchers.Default) {
-                if (config.enableT9dialpad) {
-                    filterContactsT9(text)
-                } else {
-                    filterContactsNumeric(text)
+        indexJob?.cancel()
+        bAllContactsLoaded = false
+        val settings = currentT9Settings()
+        val layout = resolveCyrillicLayout(settings.locale)
+        CacheContacts.getCachedContacts(this) { contacts ->
+            runOnUiThread {
+                if (isDestroyed || isFinishing || generation != loadGeneration) return@runOnUiThread
+                indexJob = lifecycleScope.launch {
+                    val (snapshot, index) = withContext(Dispatchers.Default) {
+                        val snapshot = ArrayList(contacts.filter { it.phoneNumbers.isNotEmpty() })
+                        val index = if (settings.enabled) {
+                            try { buildT9Index(snapshot, layout, settings.locale.language) }
+                            catch (e: CancellationException) { throw e }
+                            catch (e: Exception) { emptyList() }
+                        } else emptyList()
+                        snapshot to index
+                    }
+                    ensureActive()
+                    if (generation != loadGeneration) return@launch
+                    loadingContacts = false
+                    if (currentT9Settings() != settings) {
+                        reloadDialpadContacts()
+                        return@launch
+                    }
+                    allContacts = snapshot
+                    t9Index = index
+                    indexedSettings = settings
+                    bAllContactsLoaded = true
+                    val input = binding.dialpadInput.value
+                    // Neopakovat vykonání tajného kódu po dokončení načítání.
+                    if (!isSecretCode(input)) dialpadValueChanged(input)
                 }
             }
-
-            // ensureActive() není nutné, withContext už propaguje CancellationException,
-            // ale pojistka pro čitelnost kódu:
-            ensureActive()
-
-            applyFilteredContacts(filtered, text)
         }
     }
 
-    private fun applyFilteredContacts(filtered: List<Contact>, text: String) {
+    private fun isSecretCode(text: String): Boolean =
+        text.length > 8 && text.startsWith("*#*#") && text.endsWith("#*#*")
+
+    private fun dialpadValueChanged(text: String) {
+        filterJob?.cancel()
+        if (isSecretCode(text)) {
+            handleSecretCode(text.substring(4, text.length - 4))
+            return
+        }
+        if (!bAllContactsLoaded) return
+        val settings = currentT9Settings()
+        if (indexedSettings != settings) {
+            reloadDialpadContacts()
+            return
+        }
+        (binding.dialpadList.adapter as? ContactsAdapter)?.finishActMode()
+        val contacts = allContacts
+        val index = t9Index
+        filterJob = lifecycleScope.launch {
+            val filtered = withContext(Dispatchers.Default) {
+                if (settings.enabled) filterContactsT9(text, contacts, index)
+                else T9Result(filterContactsNumeric(text, contacts))
+            }
+            ensureActive()
+            applyFilteredContacts(filtered.contacts, text, filtered.highlights, settings.enabled)
+        }
+    }
+
+    private fun applyFilteredContacts(
+        filtered: List<Contact>, text: String,
+        highlights: Map<Pair<String, Int>, ContactsAdapter.NameHighlight>, t9Enabled: Boolean
+    ) {
         binding.letterFastscroller.setupWithContacts(binding.dialpadList, filtered)
 
         val existingAdapter = binding.dialpadList.adapter as? ContactsAdapter
         if (existingAdapter != null) {
-            existingAdapter.updateItems(filtered, text)
+            existingAdapter.updateItems(filtered, text, if (t9Enabled) highlights else null)
         } else {
             ContactsAdapter(
                 activity = this,
                 contacts = ArrayList(filtered),
                 recyclerView = binding.dialpadList,
                 highlightText = text,
+                t9Highlights = if (t9Enabled) highlights else null,
                 itemClick = {
                     mtsGlobalAll.showNumberPickerDialog(this, it as Contact, -2, onDismiss = { finishDialpadActivity() })
                     clearInputWithDelay()
@@ -397,34 +483,236 @@ class DialpadActivity : SimpleActivity() {
         bLongClick = false
     }
 
-    /**
-     * T9 filtrování – podporuje cyrilici podle aktivního rozložení (ru / uk / sr).
-     * Latinka se převádí přes KeypadHelper, cyrilické znaky přes mapu rozložení.
-     */
-    private fun filterContactsT9(text: String): List<Contact> {
-        val layout = cyrillicLayout
-        return allContacts.filter { contact ->
-            var convertedName = KeypadHelper.convertKeypadLettersToDigits(
-                contact.getNameToDisplay().normalizeString()
-            ).filterNot { it.isWhitespace() }
-
-            if (layout != null) {
-                convertedName = buildString {
-                    convertedName.lowercase(Locale.getDefault()).forEach { char ->
-                        val digit = layout.charsMap[char]
-                        if (digit != null) append(digit) else append(char)
-                    }
+    /** Nepodporované znaky ponecháváme jako hranice; mažeme jen mezery a interpunkci. */
+    private fun convertNameToT9(name: String, layout: CyrillicLayout?): String {
+        val converted = KeypadHelper.convertKeypadLettersToDigits(name.normalizeString())
+        return buildString(converted.length) {
+            converted.forEach { char ->
+                val lower = char.lowercaseChar()
+                val digit = layout?.charsMap?.get(lower)
+                when {
+                    digit != null -> append(digit)
+                    extraLatin.containsKey(lower) -> append(extraLatin.getValue(lower))
+                    else -> append(char)
                 }
             }
+        }.replace(t9IgnoredChars, "")
+    }
 
-            contact.doesContainPhoneNumber(text) || convertedName.contains(text, ignoreCase = true)
-        }.sortedWith(compareBy { !it.doesContainPhoneNumber(text) })
+    @RequiresApi(29)
+    private object TransliterationApi29 {
+        fun createConverter(id: String): (String) -> String {
+            val converter = android.icu.text.Transliterator.getInstance(id)
+            return { text -> converter.transliterate(text) }
+        }
+    }
+
+    private fun createTransliterationConverter(language: String): ((String) -> String)? {
+        if (Build.VERSION.SDK_INT < 29) return null
+        val id = when (language) {
+            "zh" -> "Han-Latin"
+            "ja" -> "Katakana-Hiragana; Hiragana-Latin"
+            else -> return null
+        }
+        // Dostupnost konkrétního ICU transliterátoru se může lišit podle zařízení.
+        return try {
+            TransliterationApi29.createConverter(id)
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+
+    /**
+     * Japonský T9 klíč: celé souvislé úseky kana převádíme s kontextem.
+     * Např. きゃ -> kya, がっこう -> gakkou. Kanji nepřevádíme.
+     * NFKC použijeme pouze na kana (např. ｶﾞ -> ガ), nikoli na celé jméno.
+     */
+    private fun buildJapaneseKey(
+        name: String, layout: CyrillicLayout?, converter: (String) -> String
+    ): T9Key {
+        val digits = StringBuilder()
+        val ranges = ArrayList<IntRange>()
+        val iterator = android.icu.text.BreakIterator.getCharacterInstance(Locale.ROOT)
+        iterator.setText(name)
+        val clusters = ArrayList<IntRange>()
+        var start = iterator.first()
+        var end = iterator.next()
+        while (end != android.icu.text.BreakIterator.DONE) {
+            clusters.add(start until end)
+            start = end
+            end = iterator.next()
+        }
+
+        fun append(value: String, range: IntRange) {
+            digits.append(value)
+            repeat(value.length) { ranges.add(range) }
+        }
+
+        fun romanize(from: Int, until: Int): String {
+            if (from == until) return ""
+            val raw = name.substring(clusters[from].first, clusters[until - 1].last + 1)
+            val normalized = Normalizer.normalize(raw, Normalizer.Form.NFKC)
+            return converter(normalized).normalizeString().replace(t9IgnoredChars, "")
+        }
+
+        fun isKana(index: Int): Boolean {
+            val range = clusters[index]
+            return kanaRegex.containsMatchIn(name.substring(range.first, range.last + 1))
+        }
+
+        var i = 0
+        while (i < clusters.size) {
+            if (!isKana(i)) {
+                val range = clusters[i++]
+                append(convertNameToT9(name.substring(range.first, range.last + 1), layout), range)
+                continue
+            }
+
+            // Celý souvislý úsek nejdřív transliterujeme bez ztráty kontextu.
+            var runEnd = i + 1
+            while (runEnd < clusters.size && isKana(runEnd)) runEnd++
+            var remaining = romanize(i, runEnd)
+
+            // Najdeme nejkratší bezpečné úseky pro zvýraznění. Rozdělení
+            // přijmeme jen tehdy, když nezmění výsledek transliterace.
+            // Pokud to nejde (např. kombinovaná slabika), zvýrazníme skupinu.
+            while (i < runEnd) {
+                var boundary = runEnd
+                var prefix = remaining
+                var suffix = ""
+                // Dlouhé netypické názvy nebudeme kvadraticky rozdělovat.
+                if (runEnd - i <= 64) {
+                    for (candidate in i + 1 until runEnd) {
+                        // Dlouhá samohláska, malé kana a diakritika patří
+                        // k předchozímu znaku i tehdy, když se po normalizaci ztratí.
+                        val nextRange = clusters[candidate]
+                        val next = Normalizer.normalize(
+                            name.substring(nextRange.first, nextRange.last + 1),
+                            Normalizer.Form.NFKC
+                        ).firstOrNull()
+                        if (next != null && next in "ー゛゜\u3099\u309Aゝゞヽヾぁぃぅぇぉゃゅょゎァィゥェォャュョヮ") continue
+                        val left = romanize(i, candidate)
+                        if (left.isEmpty() || !remaining.startsWith(left)) continue
+                        val right = romanize(candidate, runEnd)
+                        if (right.isNotEmpty() && left + right == remaining) {
+                            boundary = candidate
+                            prefix = left
+                            suffix = right
+                            break
+                        }
+                    }
+                }
+                val range = clusters[i].first..clusters[boundary - 1].last
+                append(convertNameToT9(prefix, layout), range)
+                i = boundary
+                remaining = suffix
+            }
+        }
+        return T9Key(digits.toString(), ranges)
+    }
+
+    // UTF-16 rozsahy celých grafémů, vhodné přímo pro Android spans.
+    private fun buildNameKeys(
+        name: String, layout: CyrillicLayout?, converter: ((String) -> String)?
+    ): List<T9Key> {
+        val original = StringBuilder()
+        val originalRanges = ArrayList<IntRange>()
+        val full = StringBuilder()
+        val fullRanges = ArrayList<IntRange>()
+        val initials = StringBuilder()
+        val initialRanges = ArrayList<IntRange>()
+        fun appendKey(target: StringBuilder, ranges: MutableList<IntRange>, value: String, range: IntRange) {
+            target.append(value)
+            repeat(value.length) { ranges.add(range) }
+        }
+        val iterator = android.icu.text.BreakIterator.getCharacterInstance(Locale.ROOT)
+        iterator.setText(name)
+        var start = iterator.first()
+        var end = iterator.next()
+        var atWordStart = true
+        while (end != android.icu.text.BreakIterator.DONE) {
+            val cluster = name.substring(start, end)
+            val range = start until end
+            val plain = convertNameToT9(cluster, layout)
+            appendKey(original, originalRanges, plain, range)
+            if (converter != null) {
+                val isHan = hanRegex.containsMatchIn(cluster)
+                val converted = if (isHan) convertNameToT9(converter(cluster), layout) else plain
+                appendKey(full, fullRanges, converted, range)
+                if (converted.isEmpty()) {
+                    atWordStart = true
+                } else if (isHan) {
+                    appendKey(initials, initialRanges, converted.take(1), range)
+                    atWordStart = true
+                } else if (converted.any { it !in '0'..'9' }) {
+                    // Nepodporované znaky jsou hranice i při hledání iniciál.
+                    appendKey(initials, initialRanges, converted, range)
+                    atWordStart = true
+                } else if (atWordStart) {
+                    appendKey(initials, initialRanges, converted.take(1), range)
+                    atWordStart = false
+                }
+            }
+            start = end
+            end = iterator.next()
+        }
+        val keys = mutableListOf(T9Key(original.toString(), originalRanges))
+        if (converter != null) {
+            keys.add(T9Key(full.toString(), fullRanges))
+            keys.add(T9Key(initials.toString(), initialRanges))
+        }
+        return keys.filter { it.digits.isNotEmpty() }.distinctBy { it.digits to it.ranges }
+    }
+
+    private suspend fun buildT9Index(
+        contacts: List<Contact>, layout: CyrillicLayout?, language: String
+    ): List<T9Entry> {
+        val converter = createTransliterationConverter(language)
+        val result = ArrayList<T9Entry>(contacts.size)
+        for (contact in contacts) {
+            currentCoroutineContext().ensureActive()
+            val name = contact.getNameToDisplay()
+            val pinyin = converter?.takeIf { language == "zh" && hanRegex.containsMatchIn(name) }
+            val keys = buildNameKeys(name, layout, pinyin)
+            val allKeys = if (language == "ja" && converter != null && kanaRegex.containsMatchIn(name)) {
+                (keys + buildJapaneseKey(name, layout, converter))
+                    .filter { it.digits.isNotEmpty() }
+                    .distinctBy { it.digits to it.ranges }
+            } else keys
+            result.add(T9Entry(contact, name, allKeys))
+        }
+        return result
+    }
+
+    private suspend fun filterContactsT9(
+        text: String, contacts: List<Contact>, index: List<T9Entry>
+    ): T9Result {
+        if (text.isEmpty()) return T9Result(contacts)
+        val phoneMatches = ArrayList<Contact>()
+        val nameMatches = ArrayList<Contact>()
+        val highlights = HashMap<Pair<String, Int>, ContactsAdapter.NameHighlight>()
+        val canMatchName = text.all { it in '0'..'9' }
+        for (entry in index) {
+            currentCoroutineContext().ensureActive()
+            val contact = entry.contact
+            val ranges = if (canMatchName) entry.keys.firstNotNullOfOrNull { key ->
+                key.match(text).takeIf { it.isNotEmpty() }
+            }.orEmpty() else emptyList()
+            if (ranges.isNotEmpty()) {
+                highlights[contact.source to contact.rawId] =
+                    ContactsAdapter.NameHighlight(entry.name, ranges)
+            }
+            if (contact.doesContainPhoneNumber(text)) phoneMatches.add(contact)
+            else if (ranges.isNotEmpty()) nameMatches.add(contact)
+        }
+        return T9Result(phoneMatches + nameMatches, highlights)
     }
 
     /** Numerické filtrování – pouze shoda číslic bez T9. */
-    private fun filterContactsNumeric(text: String): List<Contact> {
+    private suspend fun filterContactsNumeric(text: String, contacts: List<Contact>): List<Contact> {
         val normalizedInput = text.filter { it.isDigit() }
-        return allContacts.filter { contact ->
+        return contacts.filter { contact ->
+            currentCoroutineContext().ensureActive()
             contact.phoneNumbers.any { phone ->
                 phone.normalizedNumber.filter { it.isDigit() }.contains(normalizedInput)
             }

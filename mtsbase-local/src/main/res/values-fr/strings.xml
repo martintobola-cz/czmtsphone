@@ -203,7 +203,7 @@
     <string name="select_all">Tout sélectionner</string>
     <string name="create_shortcut">Créer un raccourci</string>
     <string name="add_number_to_contact">Ajouter un numéro au contact</string>
-    <string name="view_contact_details">Afficher les détails du contact</string>
+    <string name="view_contact_details">Modifier le contact</string>
     <string name="call_from_sim_1">Appeler depuis la carte SIM 1</string>
     <string name="call_from_sim_2">Appeler depuis la carte SIM 2</string>
     <string name="send_sms">Envoyer un SMS</string>

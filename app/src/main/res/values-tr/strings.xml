@@ -2,6 +2,44 @@
 <resources>
     <string name="app_launcher_name">Telefon</string>
 
+    <string name="filter_blocked_numbers">Filtre 🔍</string>
+    <string name="filter_blocked_numbers_helper_text">Numara, ada veya bir kısmına göre girin. Filtreyi temizleyip tüm engellenen numaraları görmek için alanı boş bırakın.</string>
+    <string name="blocked_numbers_no_filter_results">%1$s filtresiyle eşleşen kayıt yok</string>
+    <string name="clear_blocked_numbers_filter">Filtreyi temizle</string>
+    <string name="unblock_number">Numaranın engelini kaldır</string>
+    <string name="block_number_success">Numara engellendi</string>
+    <string name="block_number_fail">Hata, numara engellenemedi</string>
+    <string name="unblock_number_success">Numaranın engeli kaldırıldı</string>
+    <string name="unblock_number_fail">Hata, numaranın engeli kaldırılamadı</string>
+    <string name="numbers_blocked_ok">Engellenen:</string>
+    <string name="numbers_unblocked_ok">Engeli kaldırılan:</string>
+    <string name="numbers_block_failed">Engellenirken hata:</string>
+    <string name="numbers_unblock_failed">Engel kaldırılırken hata:</string>
+    <string name="unblock_confirmation">%s numarasının engelini kaldırmak istediğinizden emin misiniz?</string>
+    <string name="contact_notes_save_changes">Değişiklikler kaydedilsin mi?</string>
+    <string name="contact_notes_save">Kaydet</string>
+    <string name="contact_notes_discard">Vazgeç</string>
+    <string name="contact_notes_delete_confirm">Silmek istediğinizden emin misiniz?</string>
+    <string name="contact_notes_title">Kişi notu</string>
+    <string name="notes_edit">Notu düzenle</string>
+    <string name="notes_save">Notu kaydet</string>
+    <string name="notes_delete">Notu sil</string>
+    <string name="show_notes">Notları göster</string>
+    <string name="hide_notes">Notları gizle</string>
+    <string name="quick_sms_sending">Mesaj gönderiliyor…</string>
+    <string name="quick_sms_waiting">Sonuç bekleniyor… %1$d sn</string>
+    <string name="quick_sms_sent">SMS başarıyla gönderildi</string>
+    <string name="quick_sms_failed">SMS gönderilemedi: %1$s</string>
+    <string name="quick_sms_emoji_ok">✅</string>
+    <string name="quick_sms_emoji_error">⚠️</string>
+    <string name="quick_sms_error_no_service">sinyal yok</string>
+    <string name="quick_sms_error_radio_off">telsiz kapalı (uçak modu?)</string>
+    <string name="quick_sms_error_null_pdu">geçersiz mesaj</string>
+    <string name="quick_sms_error_generic">genel hata (kontör, SIM, şebeke)</string>
+    <string name="quick_sms_error_code">hata kodu %1$d</string>
+    <string name="quick_sms_error_timeout">sistemden %1$d sn içinde yanıt gelmedi (SMS yine de gönderilmiş olabilir)</string>
+
+
 <string name="scrcpy_missing_title">scrcpy-server eksik</string>
 <string name="scrcpy_missing_message">Çağrı kaydı için bu uygulama GitHub\'daki scrcpy-server-v%1$s dosyasını kullanır. Gerekli dosyayı indirmek için İndir düğmesini, ardından İçe aktar düğmesini kullanın. Bu dosya daha önce uygulamanın bir parçasıydı, ancak F-Droid kuralları derleme sırasında internetten ikili dosya indirmeyi ve eklemeyi yasaklıyor.</string>
 <string name="scrcpy_missing_message_snack_bar">Çağrı kaydı etkin, ancak scrcpy-server.jar dosyası eksik olduğu için çalışmayacak</string>
@@ -64,7 +102,7 @@
 
 <string name="allow_record_calls">Arama kaydına izin ver</string>
 <string name="call_recording_title">Arama kaydı</string>
-<string name="call_recording_info">Arama kaydı hakkında bilgilendirme:\n\nTelefon görüşmelerinin kaydedilmesi, bazı ülkelerde veya belirli koşullar altında yasal düzenlemelere, kısıtlamalara veya görüşme katılımcılarını bilgilendirme ya da onaylarını alma gerekliliklerine tabi olabilir.\n\nBu özelliği kullanmadan önce, kullanımının ülkenizde veya bulunduğunuz yerde geçerli olan yasalara ve diğer kurallara uygun olduğundan emin olun.\n\nArama kaydı özelliğini nasıl kullandığınızdan, geçerli tüm yasal yükümlülüklere uymak ve gerekli onayları almak da dahil olmak üzere, yalnızca siz sorumlusunuz.\n\nUygulama geliştiricisi hukuki danışmanlık sağlamaz ve bu özelliğin geçerli yasalara aykırı kullanımından sorumlu değildir.\n\nArama kaydı özelliğini kullanarak bu bilgilendirmeyi okuduğunuzu ve anladığınızı ve kabul ettiğinizi onaylarsınız.\n\nKayıt, https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi adresinden indirebileceğiniz Shizuku (moe.shizuku.privileged.api) uygulaması kullanılarak gerçekleştirilir.\n\nTelefon uygulamam, bir intent (moe.shizuku.privileged.api.START / STOP) aracılığıyla Shizuku\'yu başlatır ve durdurur. Ancak burada Shizuku kimlik doğrulama anahtarını girmeniz gerekir. Anahtarı, Shizuku\'yu yükledikten sonra Control Shizuku using automation apps bölümündeki Show intents seçeneğine dokunarak bulabilirsiniz.</string>
+<string name="call_recording_info">Arama kaydı hakkında bilgilendirme:\n\nTelefon görüşmelerinin kaydedilmesi, bazı ülkelerde veya belirli koşullar altında yasal düzenlemelere, kısıtlamalara veya görüşme katılımcılarını bilgilendirme ya da onaylarını alma gerekliliklerine tabi olabilir.\n\nBu özelliği kullanmadan önce, kullanımının ülkenizde veya bulunduğunuz yerde geçerli olan yasalara ve diğer kurallara uygun olduğundan emin olun.\n\nArama kaydı özelliğini nasıl kullandığınızdan, geçerli tüm yasal yükümlülüklere uymak ve gerekli onayları almak da dahil olmak üzere, yalnızca siz sorumlusunuz.\n\nUygulama geliştiricisi hukuki danışmanlık sağlamaz ve bu özelliğin geçerli yasalara aykırı kullanımından sorumlu değildir.\n\nArama kaydı özelliğini kullanarak bu bilgilendirmeyi okuduğunuzu ve anladığınızı ve kabul ettiğinizi onaylarsınız.\n\nKayıt, https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi adresinden indirebileceğiniz Shizuku (moe.shizuku.privileged.api) uygulaması kullanılarak gerçekleştirilir.\n </string>
 <string name="call_recording_agree">Okudum, kabul ediyorum</string>
 <string name="call_recording_key_hint">Shizuku kimlik doğrulama anahtarı</string>
 <string name="call_recording_key_invalid">Geçersiz anahtar</string>
@@ -251,8 +289,8 @@
     <string name="call_is_being_connected">Aramanız bağlanıyor…</string>
     <string name="call_notification_channel">Arama durumu</string>
     <string name="call_notification_channel_high_priority">Arama durumu (yüksek öncelik)</string>
-    <string name="manage_speed_dial">🏍️ Hızlı aramayı yönet</string>
-    <string name="speed_dial_title">🏍️ Hızlı aramalar</string>
+    <string name="manage_speed_dial">🥏 Hızlı aramayı yönet</string>
+    <string name="speed_dial_title">🥏 Hızlı aramalar</string>
     <string name="speed_dial_label">Bir kişiye atamak için bir numaraya tıklayın. Tuş takımında bu numaraya uzun basarak bu kişiyi hızlıca arayabilirsiniz.</string>
     <string name="group_subsequent_calls">Arama kaydında aynı numaradan gelen aramaları gruplandır</string>
     <string name="open_dialpad_by_default">Uygulama açıldığında tuş takımını aç</string>

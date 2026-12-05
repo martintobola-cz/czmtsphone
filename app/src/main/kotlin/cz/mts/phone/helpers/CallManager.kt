@@ -7,9 +7,11 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.telecom.*
+import cz.mts.base.extensions.getCallRegion
 import cz.mts.base.extensions.isAppInstalled
 import cz.mts.base.helpers.DIALPAD_TONE_LENGTH_MS
 import cz.mts.base.helpers.PhoneNumberHelper.normalizeDigitsOnly
+import cz.mts.base.helpers.PhoneNumberHelper.toE164OrNull
 import cz.mts.base.helpers.isRPlus
 import cz.mts.phone.extensions.getAvailableSIMCardLabels
 import cz.mts.phone.extensions.getStateCompat
@@ -17,26 +19,12 @@ import cz.mts.phone.extensions.hasCapability
 import cz.mts.phone.extensions.isIncoming
 import cz.mts.phone.models.AudioRoute
 import cz.mts.phone.models.CallContact
+import cz.mts.phone.models.CallEntry
+import cz.mts.phone.models.CallFilterResult
+import cz.mts.phone.models.SimInfo
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArraySet
 import cz.mts.base.extensions.baseConfig as config
-
-data class CallEntry(
-    val id: String,
-    val emoji: String = "",
-    val isSpam : Boolean = false,
-    val notificationDone : Int = 0,
-    val simSlot: Int = 0,   // 0 = neznámo / single SIM, 1 = SIM1, 2 = SIM2
-    val simColor: Int = 0,      // barva SIM karty
-    val simIndexId: Int = 0,     // index
-    val cnapName : String = "",   //caller-id přes Call.Details
-    val spamCheck : Boolean = false,  // spamcheck je pro tento hovor aktivní (příchozí + bSpamChecking), určuje rozložení řádků na displeji
-    val verificationStatus : Int = 0, // STIR/SHAKEN Call.Details.callerNumberVerificationStatus (API 30+), zatím se nepoužívá
-    val ringStartMs: Long = 0L,  // elapsedRealtime při začátku vyzvánění, 0 = neznámo
-    val ringEndMs: Long = 0L,   // elapsedRealtime při opuštění RINGING, 0 = ještě zvoní
-    val answeredMs: Long = 0L,  // elapsedRealtime při prvním přechodu do ACTIVE, 0 = hovor nebyl nikdy spojen
-    val callContact: CallContact? = null   // výsledek getCallContact, null = ještě nenalezen
-)
 
 
 class CallManager {
@@ -162,6 +150,9 @@ class CallManager {
         fun getSimColorByCall(call: Call?): Int =
             if (call == null) 0 else callIds[call]?.simColor ?: 0
 
+        fun getSubscriptionId(call: Call): Int =
+            callIds[call]?.subscriptionId ?: -2
+
         fun getSimIndexIdByCall(call: Call?): Int =
             if (call == null) 0 else callIds[call]?.simIndexId ?: 0
 
@@ -190,6 +181,11 @@ class CallManager {
         fun getSpamResultByCall(call: Call?): Boolean? {
             return if (call == null) null
             else  callIds[call]?.isSpam
+        }
+
+        fun getSpamSourceByCall(call: Call?): Int {
+            return if (call == null) 0
+            else  callIds[call]?.spamCheckSource ?: 0
         }
 
         fun getEntryByCall(call: Call?): CallEntry? {
@@ -320,7 +316,8 @@ class CallManager {
                 id = UUID.randomUUID().toString(),
                 simSlot = simInfo.slot,
                 simColor = simInfo.color,
-                simIndexId = simInfo.indexId
+                simIndexId = simInfo.indexId,
+                subscriptionId = simInfo.subscriptionId
             )
 
             if (isConference(call)) {
@@ -354,6 +351,8 @@ class CallManager {
                 return
             }
 
+            val region = context.getCallRegion(call.details?.accountHandle)
+
             var number = ""
             val uri = Uri.decode(handle)
             if (uri.startsWith("tel:")) {
@@ -376,7 +375,8 @@ class CallManager {
                     val isUnknownContact = callContact.id.toInt() == 0
                     //pokud je příchozí a nemáme ho jako uložený kontakt, tak ihned zjistit spam status
                     if (isIncoming && isUnknownContact && CacheContacts.bSpamChecking) {
-                        getCallFilterInfo(context, normalizeDigitsOnly(number)) { result ->
+                        val e164phoneNumber = toE164OrNull(number, region) ?: ""
+                        getCallFilterInfo(context, normalizeDigitsOnly(number), e164phoneNumber, region) { result ->
                             if ((getIdByCall(call)) != null) //pokud je null, hovor už neexistuje
                             {
                                 //null (výjimka, aplikace neodpověděla) = chyba, zobrazí se 💥😕
@@ -389,17 +389,12 @@ class CallManager {
                                     iResultNegative = 0,
                                     iResultNeutral = 0,
                                     source = "",
+                                    spamCheckSource = 0,
                                     apiVersion = 0,
                                     error = "null result"
                                 )
                                 val spamResult = checkNumberForRating(safeResult, number, false)
-                                val existing = callIds[call]
-                                if (existing != null) {
-                                    callIds[call] = existing.copy(emoji = spamResult.text, isSpam = spamResult.isSpam)
-                                    // a dáme echo CallActivity a Callservices
-                                    for (listener in listeners) { listener.onCallFilterResult(call, safeResult) }
-                                }
-                            }
+                                setSpamResult(call, spamResult.text, spamResult.isSpam, spamResult.spamCheckSource, safeResult)                            }
                         }
                     }
                 }
@@ -423,6 +418,16 @@ class CallManager {
      //               updateState()
      //           }
      //       })
+        }
+
+        fun setSpamResult(call: Call, emoji: String, isSpam: Boolean, spamCheckSource: Int, result: CallFilterResult) {
+            val action = Runnable {
+                val existing = callIds[call] ?: return@Runnable
+                callIds[call] = existing.copy(emoji = emoji, isSpam = isSpam, spamCheckSource = spamCheckSource)
+                for (listener in listeners) listener.onCallFilterResult(call, result)
+            }
+            if (Looper.myLooper() == Looper.getMainLooper()) action.run()
+            else Handler(Looper.getMainLooper()).post(action)
         }
 
         //pouze a jen callService
@@ -475,23 +480,21 @@ class CallManager {
             }
         }
 
-        private data class SimInfo(val slot: Int, val color: Int, val indexId: Int)
-
-        private fun resolveSimInfo(context: Context, call: Call): SimInfo  {
+        private fun resolveSimInfo(context: Context, call: Call): SimInfo {
             return try {
                 val simLabels = context.getAvailableSIMCardLabels()
                     .sortedBy { it.indexid }
                     .take(2)
 
-                if (simLabels.size <= 1) return SimInfo(0, 0, 0)
+                if (simLabels.size <= 1) return SimInfo(0, 0, 0, -2)
 
                 simLabels.forEachIndexed { index, sim ->
                     if (sim.handle == call.details?.accountHandle) {
-                        return SimInfo(index + 1, sim.color, sim.indexid)
+                        return SimInfo(index + 1, sim.color, sim.indexid, sim.subscriptionId)
                     }
                 }
-                SimInfo(0, 0, 0)
-            } catch (_: Exception) { SimInfo(0, 0, 0) }
+                SimInfo(0, 0, 0, -2)
+            } catch (_: Exception) { SimInfo(0, 0, 0, -2) }
         }
 
 

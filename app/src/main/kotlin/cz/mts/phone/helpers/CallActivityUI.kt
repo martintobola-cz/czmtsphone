@@ -2,12 +2,12 @@ package cz.mts.phone.helpers
 
 object CallActivityUI {
 
-     var sUUIDonNotification : String = ""
-     var bUUIDonNotificationConference : Boolean = false
-     var sUUIDonUI : String = ""
-     var bUUIDonUIConference : Boolean = false
+    @Volatile var sUUIDonNotification : String = ""
+    @Volatile var bUUIDonNotificationConference : Boolean = false
+    @Volatile var sUUIDonUI : String = ""
+    @Volatile var bUUIDonUIConference : Boolean = false
 
-     private var state = 0
+    @Volatile private var state = 0
     // 0 = destroyed
     // 1 = visible
     // 2 = launching

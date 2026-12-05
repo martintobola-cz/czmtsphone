@@ -15,7 +15,8 @@ import cz.mts.base.extensions.setupDialogStuff
  * @param messageId the dialogs messageId ID. Used only if message is empty
  * @param positive positive buttons text ID
  * @param negative negative buttons text ID (optional)
- * @param callback an anonymous function
+ * @param negativeCallback called when the negative button is clicked (optional)
+ * @param callback an anonymous function called when the positive button is clicked
  */
 class ConfirmationDialog(
     activity: BaseSimpleActivity,
@@ -24,6 +25,7 @@ class ConfirmationDialog(
     negative: Int = R.string.no,
     val cancelOnTouchOutside: Boolean = true,
     dialogTitle: String = "",
+    val negativeCallback: (() -> Unit)? = null,
     val callback: () -> Unit
 ) {
     private var dialog: AlertDialog? = null
@@ -36,7 +38,7 @@ class ConfirmationDialog(
             .setPositiveButton(positive) { _, _ -> dialogConfirmed() }
 
         if (negative != 0) {
-            builder.setNegativeButton(negative, null)
+            builder.setNegativeButton(negative) { _, _ -> negativeCallback?.invoke() }
         }
 
         builder.apply {

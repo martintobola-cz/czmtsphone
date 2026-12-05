@@ -15,17 +15,11 @@ import cz.mts.base.views.MyRecyclerView
 import cz.mts.phone.R
 import cz.mts.phone.databinding.ItemBlockedNumberBinding
 
-/**
- * Necompose adaptér pro seznam blokovaných čísel.
- * Výběr / horní CAB menu (cab_blocked_numbers.xml) + PopupMenu na jednotlivém řádku
- * (menu_blocked_number_item_options.xml) je sladěný se stejným vzorem, jaký používá
- * RecentCallsAdapter (getActionMenuId / prepareActionMode / actionItemPressed + showPopupMenu).
- *
- * POZOR: BlockedNumber.id je Long, ale selectedKeys / getItemSelectionKey v MyRecyclerViewListAdapter
- * pracuje s Int (stejně jako u RecentCall.id v RecentCallsAdapter) - proto se zde id ořezává přes
- * .toInt(). Pro lokální tabulku blokovaných čísel by to reálně nemělo být omezující, ale stojí to
- * za kontrolu, pokud by id v budoucnu mohlo přesáhnout Int.MAX_VALUE.
- */
+// * POZOR: BlockedNumber.id je Long, ale selectedKeys / getItemSelectionKey v MyRecyclerViewListAdapter
+ //* pracuje s Int (stejně jako u RecentCall.id v RecentCallsAdapter) - proto se zde id ořezává přes
+ //* .toInt(). Pro lokální tabulku blokovaných čísel by to reálně nemělo být omezující, ale stojí to
+ //* za kontrolu, pokud by id v budoucnu mohlo přesáhnout Int.MAX_VALUE.
+
 class BlockedNumbersAdapter(
     activity: BaseSimpleActivity,
     recyclerView: MyRecyclerView,
@@ -110,13 +104,13 @@ class BlockedNumbersAdapter(
             return
         }
 
-        val newList = currentList.filterNot { blockedNumber -> toRemove.any { it.id == blockedNumber.id } }
         finishActMode()
 
         ensureBackgroundThread {
             toRemove.forEach { activity.deleteBlockedNumber(it.number) }
             activity.runOnUiThread {
-                submitList(newList)
+                // Activity znovu načte úplný seznam a použije aktuální filtr.
+                // Neposíláme starý snapshot, který by mohl přepsat mezitím změněný filtr.
                 itemDelete(toRemove)
             }
         }
@@ -133,7 +127,15 @@ class BlockedNumbersAdapter(
                 finishActMode()
             }
         }
-        submitList(newItems)
+        submitList(newItems.sortedWith(
+            compareBy<BlockedNumber> {
+                when {
+                    it.number.startsWith("!") -> 0
+                    '*' in it.number || '?' in it.number -> 1
+                    else -> 2
+                }
+            }.thenByDescending { it.id }
+        ))
     }
 
 

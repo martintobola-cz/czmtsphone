@@ -46,6 +46,7 @@ class SettingsAdvancedActivity : SimpleActivity() {
 
     private fun refreshUiValues() {
         binding.apply {
+            showSmsIcon.isChecked = config.smsIconVisible
             settingsHideNumberForSavedContact.isChecked = config.hideNumberForSavedContact
             settingsDisableProximitySensor.isChecked = config.disableProximitySensor
             settingsHighlightCallButtons.isChecked = config.highlightCallButtons
@@ -56,6 +57,8 @@ class SettingsAdvancedActivity : SimpleActivity() {
             callBehaviorAfterCallClearSearchAndSetDefaultTab.isChecked = config.afterCallClearSearchAndSetDefaultTab
             usePopupMenuColorizerTab.isChecked = config.usePopupMenuColorizer
             showCheckmarksOnSwitches.isChecked = config.showCheckmarksOnSwitches
+            autoDismissMissedCallNotification.isChecked = config.autoDismissMissedCallNotification
+            disableThirdDialogButton.isChecked = config.disableThirdDialogButton
         }
     }
 
@@ -72,6 +75,17 @@ class SettingsAdvancedActivity : SimpleActivity() {
         setupAfterCallClearSearchAndSetDefaultTab()
         setupUsePopupMenuColorizer()
         setUpShowCheckmarksOnSwitches()
+        setupShowSmsIcon()
+        setupAutoDismissMissedCallNotification()
+        setupDisableThirdDialogButton()
+    }
+
+    private fun setupShowSmsIcon() {
+        binding.showSmsIconHolder.setOnClickListener {
+            binding.showSmsIcon.toggle()
+            config.smsIconVisible = binding.showSmsIcon.isChecked
+            applySmsIconVisibility()
+        }
     }
 
     private fun setupAllowScreenOn() {
@@ -141,6 +155,20 @@ class SettingsAdvancedActivity : SimpleActivity() {
         binding.showCheckmarksOnSwitchesHolder.setOnClickListener {
             binding.showCheckmarksOnSwitches.toggle()
             config.showCheckmarksOnSwitches = binding.showCheckmarksOnSwitches.isChecked
+        }
+    }
+
+    private fun setupAutoDismissMissedCallNotification() {
+        binding.autoDismissMissedCallNotificationHolder.setOnClickListener {
+            binding.autoDismissMissedCallNotification.toggle()
+            config.autoDismissMissedCallNotification = binding.autoDismissMissedCallNotification.isChecked
+        }
+    }
+
+    private fun setupDisableThirdDialogButton() {
+        binding.disableThirdDialogButtonHolder.setOnClickListener {
+            binding.disableThirdDialogButton.toggle()
+            config.disableThirdDialogButton = binding.disableThirdDialogButton.isChecked
         }
     }
 }

@@ -232,7 +232,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:layout_marginHorizontal="@dimen/medium_margin"
-            app:constraint_referenced_ids="call_toggle_microphone,call_toggle_speaker,call_dialpad,call_toggle_hold,call_manage,call_swap,call_merge,call_send_sms,call_record"
+            app:constraint_referenced_ids="call_toggle_microphone,call_toggle_speaker,call_dialpad,call_toggle_hold,call_manage,call_swap,call_merge,call_send_sms,call_record,call_notes"
             app:flow_horizontalGap="@dimen/activity_margin"
             app:flow_maxElementsWrap="3"
             app:flow_verticalGap="@dimen/activity_margin"
@@ -343,6 +343,18 @@
             android:src="@drawable/ic_call_rec_vector"
             app:layout_constraintDimensionRatio="1:1"
             app:layout_constraintHeight_max="@dimen/call_control_button_size" />
+
+<ImageView
+    android:id="@+id/call_notes"
+    android:layout_width="0dp"
+    android:layout_height="0dp"
+    android:background="@drawable/circle_button_background_ripple"
+    android:contentDescription="@string/show_notes"
+    android:padding="@dimen/activity_margin"
+    android:src="@drawable/ic_notepad_vector"
+    android:visibility="gone"
+    app:layout_constraintDimensionRatio="1:1"
+    app:layout_constraintHeight_max="@dimen/call_control_button_size" />
 
         <androidx.constraintlayout.widget.Group
             android:id="@+id/controls_single_call"
@@ -583,6 +595,18 @@ android:visibility="gone"
             android:id="@+id/dialpad_include"
             layout="@layout/dialpad" />
     </LinearLayout>
+
+<include
+    android:id="@+id/notes_wrapper"
+    layout="@layout/include_contact_notes"
+    android:layout_width="0dp"
+    android:layout_height="0dp"
+    android:visibility="invisible"
+    app:layout_constraintBottom_toBottomOf="parent"
+    app:layout_constraintEnd_toEndOf="parent"
+    app:layout_constraintStart_toStartOf="parent"
+    app:layout_constraintTop_toBottomOf="@id/guideline" />
+
 
     <ImageView
         android:id="@+id/call_end"

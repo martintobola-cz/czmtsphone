@@ -19,6 +19,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.telecom.PhoneAccountHandle
 import android.util.TypedValue
 import android.view.View
 import android.widget.ImageView
@@ -52,13 +53,12 @@ import cz.mts.phone.fragments.FavoritesFragment
 import cz.mts.phone.fragments.MyViewPagerFragment
 import cz.mts.phone.fragments.RecentsFragment
 import cz.mts.phone.helpers.*
-import cz.mts.phone.recorder.scrcpy.ScrcpyConfig
+import cz.mts.phone.recorder.ShizukuAuthKeyStore
 import cz.mts.phone.recorder.scrcpy.ServerExtractor.isServerAvailableNoHashControl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.grantland.widget.AutofitHelper
-import java.util.Locale
 import cz.mts.base.extensions.baseConfig as config
 
 
@@ -530,18 +530,42 @@ class MainActivity : SimpleActivity() {
 
     private fun checkShortcuts() {
         val appIconColor = config.appIconColor
-        if (isNougatMR1Plus() && config.lastHandledShortcutColor != appIconColor) {
-            val launchDialpad = getLaunchDialpadShortcut(appIconColor)
+        val smsVisible = config.smsIconVisible
+        if (isNougatMR1Plus() &&
+            (config.lastHandledShortcutColor != appIconColor || config.lastHandledShortcutSms != smsVisible)
+        ) {
+            val shortcuts = mutableListOf(getLaunchDialpadShortcut(appIconColor))
+            if (smsVisible) shortcuts.add(getLaunchSmsShortcut(appIconColor))
 
             try {
-                shortcutManager.dynamicShortcuts = listOf(launchDialpad)
+                shortcutManager.dynamicShortcuts = shortcuts
                 config.lastHandledShortcutColor = appIconColor
-            } catch (ignored: Exception) {
+                config.lastHandledShortcutSms = smsVisible
+            } catch (_: Exception) {
             }
         }
     }
 
     @SuppressLint("NewApi")
+    private fun getLaunchSmsShortcut(appIconColor: Int): ShortcutInfo {
+        val label = getString(R.string.sms_app_name)
+        val drawable = resources.getDrawable(R.drawable.shortcut_sms) as LayerDrawable
+        drawable.findDrawableByLayerId(R.id.shortcut_sms_background).applyColorFilter(appIconColor)
+        val bmp = drawable.convertToBitmap()
+
+        val intent = Intent(this, SmsMainActivity::class.java).apply {
+            action = Intent.ACTION_VIEW
+        }
+        return ShortcutInfo.Builder(this, "launch_sms")
+            .setShortLabel(label)
+            .setLongLabel(label)
+            .setIcon(Icon.createWithBitmap(bmp))
+            .setIntent(intent)
+            .build()
+    }
+
+    @SuppressLint("NewApi")
+    @Suppress("DEPRECATION")
     private fun getLaunchDialpadShortcut(appIconColor: Int): ShortcutInfo {
         val newEvent = getString(R.string.dialpad)
 
@@ -832,11 +856,11 @@ class MainActivity : SimpleActivity() {
         binding.mainMenu.binding.topToolbarSearch.setText(contactName)
     }
 
-    fun showContactCallHistory(contactName: String, sUri: String? = null,  bContact: Boolean = true) {
+    fun showContactCallHistory(contactName: String, sUri: String? = null,  iContact: Int, handleOfRecent: PhoneAccountHandle? = null) {
         if (config.showTabs and TAB_CALL_HISTORY == 0) return
         val fragment = getRecentsFragment() ?: return
         // viz. RecentsFragment.updateKnownContactCalls
-        ContactCallHistoryDialog(this, fragment, contactName, sUri, bContact)
+        ContactCallHistoryDialog(this, fragment, contactName, sUri, iContact, handleOfRecent)
     }
 
     private fun getCurrentFragment(): MyViewPagerFragment<*>? = getAllFragments().getOrNull(binding.viewPager.currentItem)
@@ -855,7 +879,7 @@ class MainActivity : SimpleActivity() {
         if (fragment.onChunkProgress == null) {
             fragment.onChunkProgress = { toggleViewAllHistoryLoadingIcon() }
         }
-        if (fragment.onFirstRecentsLoaded == null) {
+        if ((fragment.onFirstRecentsLoaded == null) && (config.autoDismissMissedCallNotification)) {
             fragment.onFirstRecentsLoaded = {
                 if (getCurrentFragment() is RecentsFragment &&
                     //!bPermissionNotificationOn &&
@@ -1042,7 +1066,7 @@ class MainActivity : SimpleActivity() {
             }
         }
 
-        if (config.allowRecordCalls) {
+        if ((config.allowRecordCalls) && (ShizukuAuthKeyStore.getUseScrcpy(this))){
             val hasRecordServer = isServerAvailableNoHashControl(this)
             if (!hasRecordServer)
             {
@@ -1189,7 +1213,4 @@ class MainActivity : SimpleActivity() {
             intent.putExtra("start_tab", TAB_CALL_HISTORY)
         }
     }
-
-
-
 }

@@ -2,10 +2,6 @@ package cz.mts.phone.models
 import cz.mts.base.extensions.toDayCode
 import cz.mts.base.helpers.PhoneNumberHelper.normalizeDigitsOnly
 
-/**
- * Used at displaying recent calls.
- * For contacts with multiple numbers specify the number and type
- */
 @kotlinx.serialization.Serializable
 data class RecentCall(
     val id: Int,
@@ -15,7 +11,7 @@ data class RecentCall(
     val startTS: Long,
     val duration: Int,
     val type: Int,
-    val simID: Int,
+    val simID: Int,  // viz. getAvailableSIMCardLabels() simID je zvětšen o jedničku!!!
     val simColor: Int,
     val specificNumber: String,
     val specificType: String,

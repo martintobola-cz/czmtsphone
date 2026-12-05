@@ -1,6 +1,85 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
 <string name="app_launcher_name">MTS Dialer</string>
+<string name="sms_app_name">MTS sms (beta)</string>
+
+<string name="show_sms_icon">Show SMS app (beta)</string>
+<string name="add_contact_or_number">Add Contact or Number…</string>
+<string name="confirm_selection">Confirm</string>
+<string name="play">play</string>
+<string name="attachment">attachment</string>
+<string name="message_not_sent_touch_retry">message_not_sent_touch_retry</string>
+<string name="sending">sending</string>
+<string name="invalid_short_code">invalid_short_code</string>
+<string name="cancel_schedule_send">cancel_schedule_send</string>
+<string name="type_a_message">type_a_message</string>
+<string name="sms">sms</string>
+<string name="choose_photo">choose_photo</string>
+<string name="choose_video">choose_video</string>
+<string name="take_photo">take_photo</string>
+<string name="choose_file">choose_file</string>
+<string name="schedule_message">schedule_message</string>
+    <string name="loading_messages">Loading messages…</string>
+    <string name="no_conversations_found">No stored conversations have been found</string>
+    <string name="start_conversation">Start a conversation</string>
+    <string name="type_2_characters">Type in at least 2 characters to start the search.</string>
+    <string name="no_items_found">No items found.</string>
+    <string name="draft">Draft</string>
+
+    <string name="filter_blocked_numbers">Filter 🔍</string>
+    <string name="filter_blocked_numbers_helper_text">Enter number, name or part. Leave the field empty to clear the filter and view all blocked numbers.</string>
+    <string name="blocked_numbers_no_filter_results">No entries match the filter %1$s</string>
+    <string name="clear_blocked_numbers_filter">Clear filter</string>
+
+<string name="unblock_number">Unblock number</string>
+<string name="block_number_success">Number blocked</string>
+<string name="block_number_fail">Error, number was not blocked</string>
+<string name="unblock_number_success">Number unblocked</string>
+<string name="unblock_number_fail">Error, number was not unblocked</string>
+<string name="numbers_blocked_ok">Blocked:</string>
+<string name="numbers_unblocked_ok">Unblocked:</string>
+<string name="numbers_block_failed">Error while blocking:</string>
+<string name="numbers_unblock_failed">Error while unblocking:</string>
+<string name="unblock_confirmation">Are you sure you want to unblock %s?</string>
+
+<string name="contact_notes_save_changes">Save changes?</string>
+<string name="contact_notes_save">Save</string>
+<string name="contact_notes_discard">Zahodit</string>
+<string name="contact_notes_delete_confirm">Opravdu chcete smazat?</string>
+<string name="contact_notes_title">Contact note</string>
+<string name="notes_edit">Edit note</string>
+<string name="notes_save">Save note</string>
+<string name="notes_delete">Delete note</string>
+<string name="show_notes">Show notes</string>
+<string name="hide_notes">Hide notes</string>
+
+ <string name="quick_sms_sending">Sending message...</string>
+    <string name="quick_sms_waiting">Waiting for result… %1$d s</string>
+    <string name="quick_sms_sent">SMS successfully sent</string>
+    <string name="quick_sms_failed">SMS was not sent: %1$s</string>
+    <string name="quick_sms_emoji_ok">✅</string>
+    <string name="quick_sms_emoji_error">⚠️</string>
+    <string name="quick_sms_error_no_service">no signal</string>
+    <string name="quick_sms_error_radio_off">radio is off (airplane mode?)</string>
+    <string name="quick_sms_error_null_pdu">invalid message</string>
+    <string name="quick_sms_error_generic">generic error (credit, SIM, network)</string>
+    <string name="quick_sms_error_code">error code %1$d</string>
+    <string name="quick_sms_error_timeout">no response from the system within %1$d s (the SMS may still have been sent)</string>
+
+<string name="auth_key_use_scrcpy">Use scrcpy</string>
+<string name="show_log">Show logs</string>
+<string name="auth_key_info_read_more">...show more</string>
+    <string name="auth_key_info_read_less"></string>
+    <string name="auth_key_status_shizuku">Shizuku</string>
+    <string name="auth_key_status_battery">Shizuku battery optimization</string>
+   <string name="auth_key_status_scrcpy">scrcpy-server-v%1$s</string>
+    <string name="auth_key_value_installed">Installed</string>
+    <string name="auth_key_value_missing">Missing</string>
+    <string name="auth_key_value_battery_unrestricted">Unrestricted</string>
+    <string name="auth_key_value_battery_optimized">Optimized</string>
+    <string name="auth_key_value_scrcpy_missing">Missing</string>
+    <string name="auth_key_input_hint">How obtain key? Open Shizuku, find and tap button VIEW INTENTS (Control Shizuku with automation apps). Key lets start Shizuku when you tap recording button and stop it when call ends. I only support Thedjchi\’s fork, which allows start and stop Shizuku by other apps. To record voice, Shizuku must execute the scrcpy-server command which is capable of handling audio streams, so both apps are necessary. I have a hash check for scrcpy-server, because there are a lot of fake ones. Safety is important to me!</string>
+<string name="call_recording_info">Call recording notice:\n\nRecording phone calls may be subject to legal regulations, restrictions, or requirements to notify or obtain the consent of call participants in some countries or under certain circumstances.\n\nBefore using this feature, make sure that its use complies with the laws and other rules applicable in your country or location.\n\nYou are solely responsible for how you use the call recording feature, including compliance with all applicable legal obligations and obtaining any required consent.\n\nThe app developer does not provide legal advice and is not responsible for the use of this feature in violation of applicable laws.\n\nBy using the call recording feature, you confirm that you have read and understood this notice and acknowledge it.\n\nRecording is implemented using the Shizuku app (moe.shizuku.privileged.api), which you can download from https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi\n </string>
 
 <string name="advanced_settings">Advanced settings</string>
 <string name="allow_keep_screen_on">Always SCREEN_ON during CallActivity</string>
@@ -10,6 +89,8 @@
 <string name="after_call_clear_search_and_set_default_tab">Clear searchbar and set the default tab in MainActivity after an outgoing call ends</string>
 <string name="use_popup_menu_colorizer">Menu colorizer</string>
 <string name="show_checkmarks_on_switches">Show checkmarks on switches</string>
+<string name="auto_dismiss_missed_call_notification">Dismiss missed call notifications automatically when the app is opened</string>
+<string name="disable_third_dialog_button">Disable the third button in dialogs</string>
 
 <string name="scrcpy_missing_title">scrcpy-server missing</string>
 <string name="scrcpy_missing_message">To record calls, this app uses scrcpy-server-v%1$s from GitHub. Use the Download button to download the required file, then Import. This file used to be bundled with the app, but F-Droid\'s rules prohibit downloading and adding binary files from the internet during the build.</string>
@@ -75,7 +156,6 @@
 
 <string name="allow_record_calls">Allow call recording</string>
 <string name="call_recording_title">Call recording</string>
-<string name="call_recording_info">Call recording notice:\n\nRecording phone calls may be subject to legal regulations, restrictions, or requirements to notify or obtain the consent of call participants in some countries or under certain circumstances.\n\nBefore using this feature, make sure that its use complies with the laws and other rules applicable in your country or location.\n\nYou are solely responsible for how you use the call recording feature, including compliance with all applicable legal obligations and obtaining any required consent.\n\nThe app developer does not provide legal advice and is not responsible for the use of this feature in violation of applicable laws.\n\nBy using the call recording feature, you confirm that you have read and understood this notice and acknowledge it.\n\nRecording is implemented using the Shizuku app (moe.shizuku.privileged.api), which you can download from https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi\n\nMy phone app starts and stops Shizuku via an intent (moe.shizuku.privileged.api.START / STOP). But you need to enter the Shizuku auth key here. You can find the key after installing Shizuku by tapping Show intents in the Control Shizuku using automation apps section.</string>
 <string name="call_recording_agree">I acknowledge and agree</string>
 <string name="call_recording_key_hint">Shizuku auth key</string>
 <string name="call_recording_key_invalid">Invalid key</string>
@@ -281,8 +361,8 @@
     <string name="call_notification_channel_high_priority">Call status (high priority)</string>
     <string name="other_info_notification_channel">Update and other info</string>
 
-    <string name="speed_dial_title">🏍️ Speed dial</string>
-    <string name="manage_speed_dial">🏍️ Speed dial</string>
+    <string name="speed_dial_title">🥏 Speed dial</string>
+    <string name="manage_speed_dial">🥏 Speed dial</string>
     <string name="speed_dial_label">Tap on a number to assign a contact to it. You can then quickly call the given contact by long pressing the given number at the dialer.</string>
     
     <string name="group_subsequent_calls">Group subsequent calls with the same number in the call log</string>

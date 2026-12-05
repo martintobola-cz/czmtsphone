@@ -25,6 +25,9 @@
         android:id="@+id/cab_add_number"
         android:title="@string/add_number_to_contact" />
     <item
+        android:id="@+id/cab_view_notes"
+        android:title="@string/show_notes" />
+    <item
         android:id="@+id/cab_copy_number"
         android:title="@string/copy" />
     <item
@@ -33,6 +36,9 @@
     <item
         android:id="@+id/cab_block_number"
         android:title="@string/block_number" />
+    <item
+        android:id="@+id/cab_unblock_number"
+        android:title="@string/unblock_number" />
     <item
         android:id="@+id/cab_remove"
         android:title="@string/delete" />

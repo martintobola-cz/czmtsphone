@@ -1,7 +1,7 @@
 package cz.mts.phone.services
 
+import android.annotation.SuppressLint
 import android.content.Context
-import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.os.VibrationEffect
@@ -16,8 +16,8 @@ import cz.mts.phone.R
 import cz.mts.phone.extensions.*
 import cz.mts.phone.helpers.*
 import cz.mts.phone.models.AudioRoute
+import cz.mts.phone.models.CallFilterResult
 import cz.mts.phone.recorder.CallRecordingManager
-import cz.mts.phone.recorder.RecorderLog
 import cz.mts.base.extensions.baseConfig as config
 
 class CallService : InCallService(), CallManagerListener {
@@ -28,7 +28,6 @@ class CallService : InCallService(), CallManagerListener {
     private val CAPABILITY_EMBEDDED_SIM = 0x00004000
     private val callCallbacks = mutableMapOf<Call, Call.Callback>()
     private var bMoreThanOneCall = false
-    private var savedRingerMode: Int? = null
 
 
     //máme nějaký spamresult, takže aktualizace notifikace, pokud nějaká existuje...
@@ -76,7 +75,7 @@ class CallService : InCallService(), CallManagerListener {
             if (state == Call.STATE_ACTIVE) {
                 if (call.isOutgoing() && applicationContext.config.vibrateOnAcceptCall) zavibruj()
                 CallManager.markAnswered(call)
-                restoreRingerMode()
+                //restoreRingerMode()
                 callNotificationManager.doNotification(call,false, false, false, false)
                 showUI(false, true, "from_incall_service_high_priority", call)
             }
@@ -146,6 +145,7 @@ class CallService : InCallService(), CallManagerListener {
         var forceRinging = false
         if (isIncoming && isEsim) forceRinging = true
 
+
         // wait for RINGING (non-blocking)
         PauseWaiter.waitUntil(
             intervalMs = 20,
@@ -169,12 +169,13 @@ class CallService : InCallService(), CallManagerListener {
                 || alwaysShowFullscreen
                 || !hasPermission(PERMISSION_POST_NOTIFICATIONS)
 
+
+
             if (isIncoming) forceRinging = true //patch to force highpriority
             if (isDndActive) {  //patch aby nebyl vyzváněcí tón pokud je aktivní řežim nerušit
                 forceRinging = false
-                if (isIncoming) silenceIfDnd()
+                if (isIncoming) silenceRingerIfDnd()
             }
-
 
             if (CallManager.getAliveCallsCount() == 1) {
 
@@ -338,7 +339,7 @@ class CallService : InCallService(), CallManagerListener {
 
         CallManager.markRingEnd(call)
 
-        restoreRingerMode()
+//        restoreRingerMode()
      //   if (call.isConference()) RecentsQueryLimits.setRefreshState(true) //jinak v recents observer konferenci nezobrazí
 
         val sCallRemovedId = CallManager.getIdByCall(call) ?: ""
@@ -423,9 +424,7 @@ class CallService : InCallService(), CallManagerListener {
     override fun onCreate() {
         super.onCreate()
         CallManager.addListener(this)
-
         CallRecordingManager.init(applicationContext)
-        RecorderLog.clear() //vyčistit Shizuku LOG
     }
 
     override fun onDestroy() {
@@ -442,41 +441,9 @@ class CallService : InCallService(), CallManagerListener {
         //pokud jsme dělali více hovorů, tak uděláme fullrefresh, protože malý refresh nemusí ukázat všechno
         if (bMoreThanOneCall) RecentsQueryLimits.setRefreshState(true)
 
-        restoreRingerMode()
+//        restoreRingerMode()
         showUI(true, CallActivityUI.isVisible(), "no_call", null)
     }
-
-
-    private fun hasDndPolicyAccess(): Boolean {
-    val nm = applicationContext.notificationManager
-    return nm.isNotificationPolicyAccessGranted == true
-}
-
-private fun silenceIfDnd() {
-    if (!isDndActive) return
-    if (!hasDndPolicyAccess()) return // nemáme právo měnit ringer mode při aktivním DND
-    val am = applicationContext.audioManager
-    if (savedRingerMode == null) {
-        try {
-            savedRingerMode = am.ringerMode
-            am.ringerMode = AudioManager.RINGER_MODE_SILENT
-        } catch (_: SecurityException) {
-            savedRingerMode = null
-        }
-    }
-}
-
-private fun restoreRingerMode() {
-    val mode = savedRingerMode ?: return
-    savedRingerMode = null
-    if (!isDndActive || hasDndPolicyAccess()) {
-        try {
-            applicationContext.audioManager.ringerMode = mode
-        } catch (_: SecurityException) {
-            // appka nemá DND policy access, nemá smysl to zkoušet
-        }
-    }
-}
 
     private fun zavibruj() {
         val v = vibrator ?: return
@@ -487,4 +454,15 @@ private fun restoreRingerMode() {
         )
         v.vibrate(effect)
     }
+
+    @SuppressLint("MissingPermission")
+    private fun silenceRingerIfDnd() {
+        if (!isDndActive) return
+        try {
+            applicationContext.telecomManager?.silenceRinger()
+        } catch (_: SecurityException) {
+            // nejsme výchozí telefon
+        }
+    }
+
 }

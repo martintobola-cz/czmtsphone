@@ -16,9 +16,10 @@ import cz.mts.base.helpers.NavigationIcon
 import cz.mts.base.helpers.PopupMenuColorizer
 import cz.mts.base.helpers.TreeExporter
 import cz.mts.phone.R
-import cz.mts.phone.adapters.RecordedFile
 import cz.mts.phone.adapters.RecordedFilesAdapter
 import cz.mts.phone.databinding.ActivityRecordedFilesBinding
+import cz.mts.phone.models.RecordedFile
+import cz.mts.phone.recorder.RecorderLog
 import cz.mts.phone.recorder.RecordingPaths
 import cz.mts.phone.recorder.SimpleAudioPlayer
 import kotlinx.coroutines.Dispatchers
@@ -76,6 +77,8 @@ class RecordedFilesActivity : SimpleActivity() {
             if (uri != null && source != null) exportFileTo(source, uri)
         }
 
+    private var isLogVisible = false
+
     private val filesAdapter by lazy {
         RecordedFilesAdapter(
             activity = this,
@@ -87,6 +90,39 @@ class RecordedFilesActivity : SimpleActivity() {
         )
     }
 
+    private fun showLog() = binding.apply {
+        isLogVisible = true
+        recordedFilesLogText.text = RecorderLog.getText()
+//        recordedFilesLogText.setTextSize(TypedValue.COMPLEX_UNIT_PX, getTextSize())
+        recordedFilesList.beGone()
+        showEmptyState(false)
+        recordedFilesLogScroll.scrollTo(0, 0)
+        recordedFilesLogScroll.beVisible()
+    }
+
+    private fun hideLog() = binding.apply {
+        isLogVisible = false
+        recordedFilesLogScroll.beGone()
+        recordedFilesList.beVisible()
+        showEmptyState(filesAdapter.itemCount == 0)
+    }
+
+    // refreshFiles() během zobrazeného logu nesmí vrátit prázdný stav
+    private fun showEmptyState(show: Boolean) = binding.apply {
+        val visible = show && !isLogVisible
+        recordedFilesEmpty.beVisibleIf(visible)
+        recordedFilesEmptyImage.beVisibleIf(visible)
+    }
+
+    // zpětné tlačítko / šipka nejdřív zavře log
+    override fun onBackPressedCompat(): Boolean {
+        if (isLogVisible) {
+            hideLog()
+            return true
+        }
+        return false
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
@@ -96,7 +132,7 @@ class RecordedFilesActivity : SimpleActivity() {
         pendingExportFile = savedInstanceState?.getString(KEY_PENDING_EXPORT_PATH)?.let(::File)
 
         binding.apply {
-            setupEdgeToEdge(padBottomSystem = listOf(recordedFilesList, recordedFilesPlayerBar))
+            setupEdgeToEdge(padBottomSystem = listOf(recordedFilesList, recordedFilesLogScroll, recordedFilesPlayerBar))
             setupMaterialScrollListener(recordedFilesList, recordedFilesAppbar)
             recordedFilesList.adapter = filesAdapter
         }
@@ -111,7 +147,8 @@ class RecordedFilesActivity : SimpleActivity() {
         super.onResume()
         setupTopAppBarWithBackHandling()
         updateTextColors(binding.recordedFilesCoordinator)
-        updateMenuItemColors(binding.recordedFilesToolbar.menu)
+        updateTopBarColors(binding.recordedFilesAppbar, getRequiredTopBarColor())
+        //updateMenuItemColors(binding.recordedFilesToolbar.menu)
         updatePlayerBarColors()
         updateEmptyStateAppearance()
 
@@ -123,14 +160,12 @@ class RecordedFilesActivity : SimpleActivity() {
     }
 
     private fun updateEmptyStateAppearance() = binding.apply {
+        val emptyColor = getProperTextColor().adjustAlpha(0.6f)
         recordedFilesEmpty.setTextSize(TypedValue.COMPLEX_UNIT_PX, getTextSize())
-        recordedFilesEmpty.setTextColor(getProperTextColor().adjustAlpha(0.6f))
+        recordedFilesEmpty.setTextColor(emptyColor)
+        recordedFilesEmptyImage.setColorFilter(emptyColor)
     }
 
-    private fun showEmptyState(show: Boolean) = binding.apply {
-        recordedFilesEmpty.beVisibleIf(show)
-        recordedFilesEmptyImage.beVisibleIf(show)
-    }
 
     // ─── Toolbar (nahoře) - stejné barvení jako v ManageBlockedNumbersActivity ─────
 
@@ -154,6 +189,7 @@ class RecordedFilesActivity : SimpleActivity() {
             setOnMenuItemClickListener { item ->
                 when (item.itemId) {
                     R.id.recorded_files_refresh -> refreshFiles()
+                    R.id.cab_show_log -> showLog()
                     else -> return@setOnMenuItemClickListener false
                 }
                 true
@@ -177,8 +213,6 @@ class RecordedFilesActivity : SimpleActivity() {
         )
     }
 
-    // Zatím žádný prompt – false = nech systém aktivitu zavřít. Hák je připravený pro pozdější použití.
-    override fun onBackPressedCompat(): Boolean = false
 
     /** Znovu načte obsah složky (na IO vlákně) a překreslí seznam. Řazení řeší adaptér. */
     fun refreshFiles() {

@@ -186,7 +186,7 @@
     <string name="select_all">Zaznacz wszystko</string>
     <string name="create_shortcut">Utwórz skrót</string>
     <string name="add_number_to_contact">Dodaj numer do kontaktu</string>
-    <string name="view_contact_details">Wyświetl szczegóły kontaktu</string>
+    <string name="view_contact_details">Edytuj kontakt</string>
     <string name="call_from_sim_1">Zadzwoń z karty SIM 1</string>
     <string name="call_from_sim_2">Zadzwoń z karty SIM 2</string>
     <string name="send_sms">Wyślij SMS-a</string>

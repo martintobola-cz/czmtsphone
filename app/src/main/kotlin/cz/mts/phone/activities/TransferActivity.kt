@@ -15,10 +15,10 @@ import cz.mts.phone.databinding.ActivityTransferBinding
 import cz.mts.phone.dialogs.FilterContactSourceDialogMTs
 import cz.mts.phone.dialogs.NameTypeDialog
 import cz.mts.phone.dialogs.SelectSimDialog
-import cz.mts.phone.dialogs.SimChoice
 import cz.mts.phone.helpers.BlockedNumbersImportExportHelper
 import cz.mts.phone.helpers.RecentsHelper
 import cz.mts.phone.models.RecentCall
+import cz.mts.phone.models.SimChoice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

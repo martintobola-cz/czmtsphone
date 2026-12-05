@@ -2,6 +2,44 @@
 <resources>
     <string name="app_launcher_name">Telefon</string>
 
+    <string name="filter_blocked_numbers">Filter 🔍</string>
+    <string name="filter_blocked_numbers_helper_text">Nummer, Namen oder einen Teil davon eingeben. Feld leer lassen, um den Filter zu löschen und alle gesperrten Nummern anzuzeigen.</string>
+    <string name="blocked_numbers_no_filter_results">Keine Einträge entsprechen dem Filter %1$s</string>
+    <string name="clear_blocked_numbers_filter">Filter löschen</string>
+    <string name="unblock_number">Nummer entsperren</string>
+    <string name="block_number_success">Nummer gesperrt</string>
+    <string name="block_number_fail">Fehler, Nummer wurde nicht gesperrt</string>
+    <string name="unblock_number_success">Nummer entsperrt</string>
+    <string name="unblock_number_fail">Fehler, Nummer wurde nicht entsperrt</string>
+    <string name="numbers_blocked_ok">Gesperrt:</string>
+    <string name="numbers_unblocked_ok">Entsperrt:</string>
+    <string name="numbers_block_failed">Fehler beim Sperren:</string>
+    <string name="numbers_unblock_failed">Fehler beim Entsperren:</string>
+    <string name="unblock_confirmation">Möchten Sie %s wirklich entsperren?</string>
+    <string name="contact_notes_save_changes">Änderungen speichern?</string>
+    <string name="contact_notes_save">Speichern</string>
+    <string name="contact_notes_discard">Verwerfen</string>
+    <string name="contact_notes_delete_confirm">Möchten Sie wirklich löschen?</string>
+    <string name="contact_notes_title">Kontaktnotiz</string>
+    <string name="notes_edit">Notiz bearbeiten</string>
+    <string name="notes_save">Notiz speichern</string>
+    <string name="notes_delete">Notiz löschen</string>
+    <string name="show_notes">Notizen anzeigen</string>
+    <string name="hide_notes">Notizen ausblenden</string>
+    <string name="quick_sms_sending">Nachricht wird gesendet …</string>
+    <string name="quick_sms_waiting">Warte auf Ergebnis … %1$d s</string>
+    <string name="quick_sms_sent">SMS erfolgreich gesendet</string>
+    <string name="quick_sms_failed">SMS wurde nicht gesendet: %1$s</string>
+    <string name="quick_sms_emoji_ok">✅</string>
+    <string name="quick_sms_emoji_error">⚠️</string>
+    <string name="quick_sms_error_no_service">kein Signal</string>
+    <string name="quick_sms_error_radio_off">Funk ist aus (Flugmodus?)</string>
+    <string name="quick_sms_error_null_pdu">ungültige Nachricht</string>
+    <string name="quick_sms_error_generic">allgemeiner Fehler (Guthaben, SIM, Netz)</string>
+    <string name="quick_sms_error_code">Fehlercode %1$d</string>
+    <string name="quick_sms_error_timeout">keine Antwort vom System innerhalb von %1$d s (die SMS wurde möglicherweise trotzdem gesendet)</string>
+
+
 <string name="scrcpy_missing_title">scrcpy-server fehlt</string>
 <string name="scrcpy_missing_message">Zum Aufzeichnen von Anrufen verwendet diese App scrcpy-server-v%1$s von GitHub. Verwenden Sie die Schaltfläche Herunterladen, um die benötigte Datei herunterzuladen, und anschließend Importieren. Früher war diese Datei Teil der App, aber die F-Droid-Richtlinien verbieten das Herunterladen und Hinzufügen von Binärdateien aus dem Internet während des Builds.</string>
 <string name="scrcpy_missing_message_snack_bar">Die Anrufaufzeichnung ist aktiviert, funktioniert aber nicht, da die Datei scrcpy-server.jar fehlt</string>
@@ -63,7 +101,7 @@
 
 <string name="allow_record_calls">Anrufaufzeichnung erlauben</string>
 <string name="call_recording_title">Anrufaufzeichnung</string>
-<string name="call_recording_info">Hinweis zur Anrufaufzeichnung:\n\nDas Aufzeichnen von Telefongesprächen kann in einigen Ländern oder unter bestimmten Umständen gesetzlichen Vorschriften, Einschränkungen oder Anforderungen zur Information der Gesprächsteilnehmer oder zur Einholung ihrer Zustimmung unterliegen.\n\nStellen Sie vor der Verwendung dieser Funktion sicher, dass ihre Nutzung mit den in Ihrem Land oder an Ihrem Aufenthaltsort geltenden Gesetzen und sonstigen Vorschriften übereinstimmt.\n\nSie sind allein dafür verantwortlich, wie Sie die Anrufaufzeichnungsfunktion verwenden, einschließlich der Einhaltung aller geltenden rechtlichen Verpflichtungen und der Einholung gegebenenfalls erforderlicher Einwilligungen.\n\nDer Entwickler der App bietet keine Rechtsberatung und übernimmt keine Verantwortung für die Nutzung dieser Funktion unter Verstoß gegen geltendes Recht.\n\nDurch die Nutzung der Anrufaufzeichnungsfunktion bestätigen Sie, dass Sie diesen Hinweis gelesen und verstanden haben und ihn zur Kenntnis nehmen.\n\nDie Aufzeichnung wird mithilfe der App Shizuku (moe.shizuku.privileged.api) umgesetzt, die Sie unter https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi herunterladen können.\n\nMeine Telefon-App startet und beendet Shizuku über einen Intent (moe.shizuku.privileged.api.START / STOP). Sie müssen hier jedoch den Shizuku-Autorisierungsschlüssel eingeben. Den Schlüssel finden Sie nach der Installation von Shizuku, indem Sie im Abschnitt Control Shizuku using automation apps auf Show intents tippen.</string>
+<string name="call_recording_info">Hinweis zur Anrufaufzeichnung:\n\nDas Aufzeichnen von Telefongesprächen kann in einigen Ländern oder unter bestimmten Umständen gesetzlichen Vorschriften, Einschränkungen oder Anforderungen zur Information der Gesprächsteilnehmer oder zur Einholung ihrer Zustimmung unterliegen.\n\nStellen Sie vor der Verwendung dieser Funktion sicher, dass ihre Nutzung mit den in Ihrem Land oder an Ihrem Aufenthaltsort geltenden Gesetzen und sonstigen Vorschriften übereinstimmt.\n\nSie sind allein dafür verantwortlich, wie Sie die Anrufaufzeichnungsfunktion verwenden, einschließlich der Einhaltung aller geltenden rechtlichen Verpflichtungen und der Einholung gegebenenfalls erforderlicher Einwilligungen.\n\nDer Entwickler der App bietet keine Rechtsberatung und übernimmt keine Verantwortung für die Nutzung dieser Funktion unter Verstoß gegen geltendes Recht.\n\nDurch die Nutzung der Anrufaufzeichnungsfunktion bestätigen Sie, dass Sie diesen Hinweis gelesen und verstanden haben und ihn zur Kenntnis nehmen.\n\nDie Aufzeichnung wird mithilfe der App Shizuku (moe.shizuku.privileged.api) umgesetzt, die Sie unter https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi herunterladen können.\n</string>
 <string name="call_recording_agree">Ich bestätige und stimme zu</string>
 <string name="call_recording_key_hint">Shizuku-Autorisierungsschlüssel</string>
 <string name="call_recording_key_invalid">Ungültiger Schlüssel</string>
@@ -249,8 +287,8 @@
     <string name="choose_audio_route">Audioausgang wählen</string>
     <string name="calling_blocked_number">Die angerufene Nummer ist gesperrt</string>
     <string name="speed_dial">Kurzwahl</string>
-    <string name="speed_dial_title">🏍️ Kurzwahlen</string>
-    <string name="manage_speed_dial">🏍️ Kurzwahlnummern verwalten</string>
+    <string name="speed_dial_title">🥏 Kurzwahlen</string>
+    <string name="manage_speed_dial">🥏 Kurzwahlnummern verwalten</string>
     <string name="speed_dial_label">Auf eine Zahl klicken, um einen Kontakt zuzuweisen. Danach kann der Kontakt durch langes Drücken der entsprechenden Zahl schnell angerufen werden.</string>
     <string name="group_subsequent_calls">In der Anrufliste aufeinanderfolgende Anrufe mit derselben Nummer gruppieren</string>
     <string name="open_dialpad_by_default">Beim Öffnen der App immer das Wähltastenfeld öffnen</string>

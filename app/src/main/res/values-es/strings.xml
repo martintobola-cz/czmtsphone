@@ -2,6 +2,43 @@
 <resources>
     <string name="app_launcher_name">Teléfono</string>
 
+    <string name="filter_blocked_numbers">Filtro 🔍</string>
+    <string name="filter_blocked_numbers_helper_text">Introduce el número, el nombre o una parte. Deja el campo vacío para borrar el filtro y ver todos los números bloqueados.</string>
+    <string name="blocked_numbers_no_filter_results">Ninguna entrada coincide con el filtro %1$s</string>
+    <string name="clear_blocked_numbers_filter">Borrar filtro</string>
+    <string name="unblock_number">Desbloquear número</string>
+    <string name="block_number_success">Número bloqueado</string>
+    <string name="block_number_fail">Error, el número no se ha bloqueado</string>
+    <string name="unblock_number_success">Número desbloqueado</string>
+    <string name="unblock_number_fail">Error, el número no se ha desbloqueado</string>
+    <string name="numbers_blocked_ok">Bloqueados:</string>
+    <string name="numbers_unblocked_ok">Desbloqueados:</string>
+    <string name="numbers_block_failed">Error al bloquear:</string>
+    <string name="numbers_unblock_failed">Error al desbloquear:</string>
+    <string name="unblock_confirmation">¿Seguro que quieres desbloquear %s?</string>
+    <string name="contact_notes_save_changes">¿Guardar cambios?</string>
+    <string name="contact_notes_save">Guardar</string>
+    <string name="contact_notes_discard">Descartar</string>
+    <string name="contact_notes_delete_confirm">¿Seguro que quieres eliminar?</string>
+    <string name="contact_notes_title">Nota del contacto</string>
+    <string name="notes_edit">Editar nota</string>
+    <string name="notes_save">Guardar nota</string>
+    <string name="notes_delete">Eliminar nota</string>
+    <string name="show_notes">Mostrar notas</string>
+    <string name="hide_notes">Ocultar notas</string>
+    <string name="quick_sms_sending">Enviando mensaje…</string>
+    <string name="quick_sms_waiting">Esperando resultado… %1$d s</string>
+    <string name="quick_sms_sent">SMS enviado correctamente</string>
+    <string name="quick_sms_failed">No se envió el SMS: %1$s</string>
+    <string name="quick_sms_emoji_ok">✅</string>
+    <string name="quick_sms_emoji_error">⚠️</string>
+    <string name="quick_sms_error_no_service">sin señal</string>
+    <string name="quick_sms_error_radio_off">la radio está apagada (¿modo avión?)</string>
+    <string name="quick_sms_error_null_pdu">mensaje no válido</string>
+    <string name="quick_sms_error_generic">error genérico (saldo, SIM, red)</string>
+    <string name="quick_sms_error_code">código de error %1$d</string>
+    <string name="quick_sms_error_timeout">sin respuesta del sistema en %1$d s (puede que el SMS se haya enviado igualmente)</string>
+
 <string name="scrcpy_missing_title">Falta scrcpy-server</string>
 <string name="scrcpy_missing_message">Para grabar llamadas, esta aplicación utiliza scrcpy-server-v%1$s de GitHub. Utilice el botón Descargar para obtener el archivo necesario y luego Importar. Antes este archivo formaba parte de la aplicación, pero las reglas de F-Droid prohíben descargar y añadir archivos binarios de Internet durante la compilación.</string>
 <string name="scrcpy_missing_message_snack_bar">La grabación de llamadas está activada, pero no funcionará porque falta el archivo scrcpy-server.jar</string>
@@ -64,7 +101,7 @@
 
 <string name="allow_record_calls">Permitir la grabación de llamadas</string>
 <string name="call_recording_title">Grabación de llamadas</string>
-<string name="call_recording_info">Aviso sobre la grabación de llamadas:\n\nLa grabación de llamadas telefónicas puede estar sujeta en algunos países o en determinadas circunstancias a normativas legales, restricciones o requisitos para informar a los participantes de la llamada u obtener su consentimiento.\n\nAntes de utilizar esta función, asegúrate de que su uso cumple las leyes y demás normas aplicables en tu país o ubicación.\n\nEres el único responsable del uso que hagas de la función de grabación de llamadas, incluido el cumplimiento de todas las obligaciones legales aplicables y la obtención de cualquier consentimiento necesario.\n\nEl desarrollador de la aplicación no proporciona asesoramiento jurídico y no se hace responsable del uso de esta función en incumplimiento de las leyes aplicables.\n\nAl utilizar la función de grabación de llamadas, confirmas que has leído y comprendido este aviso y que lo aceptas.\n\nLa grabación se realiza mediante la aplicación Shizuku (moe.shizuku.privileged.api), que puedes descargar desde https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi\n\nMi aplicación Teléfono inicia y detiene Shizuku mediante un intent (moe.shizuku.privileged.api.START / STOP). Sin embargo, debes introducir aquí la clave de autenticación de Shizuku. Puedes encontrar la clave después de instalar Shizuku pulsando Show intents en la sección Control Shizuku using automation apps.</string>
+<string name="call_recording_info">Aviso sobre la grabación de llamadas:\n\nLa grabación de llamadas telefónicas puede estar sujeta en algunos países o en determinadas circunstancias a normativas legales, restricciones o requisitos para informar a los participantes de la llamada u obtener su consentimiento.\n\nAntes de utilizar esta función, asegúrate de que su uso cumple las leyes y demás normas aplicables en tu país o ubicación.\n\nEres el único responsable del uso que hagas de la función de grabación de llamadas, incluido el cumplimiento de todas las obligaciones legales aplicables y la obtención de cualquier consentimiento necesario.\n\nEl desarrollador de la aplicación no proporciona asesoramiento jurídico y no se hace responsable del uso de esta función en incumplimiento de las leyes aplicables.\n\nAl utilizar la función de grabación de llamadas, confirmas que has leído y comprendido este aviso y que lo aceptas.\n\nLa grabación se realiza mediante la aplicación Shizuku (moe.shizuku.privileged.api), que puedes descargar desde https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi\n </string>
 <string name="call_recording_agree">Reconozco y acepto</string>
 <string name="call_recording_key_hint">Clave de autenticación de Shizuku</string>
 <string name="call_recording_key_invalid">Clave no válida</string>
@@ -251,8 +288,8 @@
     <string name="call_is_being_connected">Tu llamada está conectándose…</string>
     <string name="call_notification_channel">Estado de llamada</string>
     <string name="call_notification_channel_high_priority">Estado de llamada (alta prioridad)</string>
-    <string name="speed_dial_title">🏍️ Marcación rápida</string>
-    <string name="manage_speed_dial">🏍️ Administrar marcado rápido</string>
+    <string name="speed_dial_title">🥏 Marcación rápida</string>
+    <string name="manage_speed_dial">🥏 Administrar marcado rápido</string>
     <string name="speed_dial_label">Toca un número para asignarle un contacto. Entonces podrás llamarlo rápidamente manteniendo presionado el número asignado en el teclado de marcado.</string>
     <string name="group_subsequent_calls">Agrupar llamadas subsecuentes con el mísmo número en el registro de llamadas</string>
     <string name="open_dialpad_by_default">Abrir el teclado de marcado de forma predeterminada al abrir la aplicación</string>

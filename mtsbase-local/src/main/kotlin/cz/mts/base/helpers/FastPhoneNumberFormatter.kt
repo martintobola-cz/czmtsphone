@@ -56,7 +56,7 @@ object FastPhoneNumberFormatter {
         var region = cachedFallbackRegion
         if (region != null) return region
 
-        region = Locale.getDefault().country
+        region = Locale.getDefault().country  //vezme se jazyk telefonu
             .takeIf { it.isNotBlank() }
             ?: "CZ"
 

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/contact_notes_dialog_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingTop="@dimen/activity_margin"
+    android:paddingBottom="@dimen/normal_margin">
+
+    <!-- Záhlaví: avatar + jméno -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/normal_margin"
+        android:paddingEnd="@dimen/normal_margin"
+        android:paddingBottom="@dimen/normal_margin">
+
+        <cz.mts.base.views.MySquareImageView
+            android:id="@+id/contact_notes_avatar"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:adjustViewBounds="true"
+            android:src="@drawable/ic_person_vector" />
+
+        <!-- Jméno + nadpis (na místě souhrnu hovorů) -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/normal_margin"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <cz.mts.base.views.MyTextView
+                android:id="@+id/contact_notes_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textSize="@dimen/bigger_text_size"
+                android:textStyle="bold"
+                tools:text="Jan Novák" />
+
+            <!-- Nadpis v primární barvě (barva se nastavuje v kódu) -->
+            <TextView
+                android:id="@+id/contact_notes_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/tiny_margin"
+                android:text="@string/contact_notes_title"
+                android:textSize="@dimen/bigger_text_size"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/divider_height"
+        android:layout_marginStart="@dimen/activity_margin"
+        android:layout_marginEnd="@dimen/activity_margin"
+        android:layout_marginBottom="@dimen/small_margin"
+        android:background="@color/divider_grey" />
+
+    <!-- Panel s poznámkou. Výška se v kódu přepíše podle displeje, 300dp je jen výchozí hodnota.
+         Atributy layout_width/layout_height na <include> přepisují match_parent z include_contact_notes. -->
+    <include
+        android:id="@+id/notes_wrapper"
+        layout="@layout/include_contact_notes"
+        android:layout_width="match_parent"
+        android:layout_height="300dp" />
+
+</LinearLayout>

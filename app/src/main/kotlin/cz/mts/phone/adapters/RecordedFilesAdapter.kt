@@ -12,14 +12,7 @@ import cz.mts.base.views.MyRecyclerView
 import cz.mts.phone.R
 import cz.mts.phone.activities.SimpleActivity
 import cz.mts.phone.databinding.ItemRecordedFileBinding
-
-data class RecordedFile(
-    val path: String,
-    val name: String,
-    val size: Long,
-    val modified: Long,
-    val durationMs: Long = 0L
-)
+import cz.mts.phone.models.RecordedFile
 
 /**
  * Adaptér seznamu nahrávek. Vzor: BlockedNumbersAdapter (výběr, CAB, potvrzení smazání)

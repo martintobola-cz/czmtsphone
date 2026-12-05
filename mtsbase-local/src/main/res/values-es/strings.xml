@@ -192,7 +192,7 @@
     <string name="select_all">Seleccionar todo</string>
     <string name="create_shortcut">Crear atajo</string>
     <string name="add_number_to_contact">Añadir número al contacto</string>
-    <string name="view_contact_details">Ver detalles de contacto</string>
+    <string name="view_contact_details">Editar contacto</string>
     <string name="call_from_sim_1">Llamar desde SIM 1</string>
     <string name="call_from_sim_2">Llamar desde SIM 2</string>
     <string name="send_sms">Enviar SMS</string>

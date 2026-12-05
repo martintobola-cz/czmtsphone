@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:overScrollMode="never">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="24dp"
+        android:paddingTop="24dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="8dp">
+
+        <!-- 1. řádek: číslo vlevo (tučně), emoji výsledku vpravo -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <cz.mts.base.views.MyTextView
+                android:id="@+id/quickSmsNumber"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textSize="@dimen/bigger_text_size"
+                android:textStyle="bold" />
+
+            <cz.mts.base.views.MyTextView
+                android:id="@+id/quickSmsResult"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:gravity="end"
+                android:textSize="@dimen/bigger_text_size" />
+        </LinearLayout>
+
+        <!-- celý text zprávy -->
+        <cz.mts.base.views.MyTextView
+            android:id="@+id/quickSmsMessage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textSize="@dimen/bigger_text_size" />
+
+        <!-- stav: odesílám / odpočet / chyba (alpha 0.7, u chyby plná červená v kódu) -->
+        <cz.mts.base.views.MyTextView
+            android:id="@+id/quickSmsStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:alpha="0.6"
+            android:textSize="@dimen/bigger_text_size" />
+    </LinearLayout>
+</ScrollView>
