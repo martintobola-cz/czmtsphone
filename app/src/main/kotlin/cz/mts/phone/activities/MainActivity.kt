@@ -36,7 +36,6 @@ import cz.mts.base.dialogs.ConfirmationDialog
 import cz.mts.base.dialogs.RadioGroupDialog
 import cz.mts.base.extensions.*
 import cz.mts.base.helpers.*
-import cz.mts.base.helpers.DebugFlag.iSaveDebugMode
 import cz.mts.base.helpers.DebugFlag.isLastCallOutgoing
 import cz.mts.base.helpers.PopupMenuColorizer.setOneTitleColor
 import cz.mts.base.models.RadioItem
@@ -53,12 +52,14 @@ import cz.mts.phone.fragments.FavoritesFragment
 import cz.mts.phone.fragments.MyViewPagerFragment
 import cz.mts.phone.fragments.RecentsFragment
 import cz.mts.phone.helpers.*
+import cz.mts.phone.models.RecentCall
 import cz.mts.phone.recorder.ShizukuAuthKeyStore
 import cz.mts.phone.recorder.scrcpy.ServerExtractor.isServerAvailableNoHashControl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.grantland.widget.AutofitHelper
+import java.util.concurrent.TimeUnit
 import cz.mts.base.extensions.baseConfig as config
 
 
@@ -87,6 +88,8 @@ class MainActivity : SimpleActivity() {
     private var bCheckContactDuplicityIsRunning = false
     private val visibleTabs: List<Int> get() = config.getOrderedVisibleTabs()
     private var storedVisibleTabs: List<Int> = emptyList()   // místo storedShowTabs
+    private var storedLanguage = ""
+    private var isShown = -1
 
     val colorizerEnabled: Boolean
         get() = config.usePopupMenuColorizer && !isDynamicTheme()
@@ -108,7 +111,7 @@ class MainActivity : SimpleActivity() {
         handleStartIntent(intent)
         setContentView(binding.root)
 
-        if (config.easterEggMode) iSaveDebugMode = 2
+        if (config.easterEggMode) DebugFlag.iSaveDebugMode = 2
         storedSorting = config.sorting
         storedFontSize = config.fontSize
         storedGroupingCalls = config.groupSubsequentCalls
@@ -153,6 +156,7 @@ class MainActivity : SimpleActivity() {
         iAppRunCount = config.appRunCount
         if (iAppRunCount < 5) config.appRunCount = iAppRunCount + 1
 
+        storedLanguage = appLocaleCountry()
     }
 
 
@@ -161,10 +165,12 @@ class MainActivity : SimpleActivity() {
         if (storedVisibleTabs != visibleTabs) {
             config.lastUsedViewPagerPage = 0
             CacheContacts.bInvalidateCache = true
-            iSaveDebugMode = 0
+            DebugFlag.iSaveDebugMode = 0
             finishAffinity() // finishAndRemoveTask()
             return
         }
+
+        if (!mtsGlobalAll.bSimAccountsChecked) mtsGlobalAll.numberOfReadySim(this)
 
         if (!bCheckContactDuplicityIsRunning && !CacheContacts.bAnimateRunnig)
             binding.progressIndicatorMain.beGone()
@@ -184,9 +190,33 @@ class MainActivity : SimpleActivity() {
                 clickAction = AppUpdateNotificationManager.ClickAction.OPEN_APP_MISSED_PERM
             )
         } else {
-            if ((config.showNews < versionCode) || (iSaveDebugMode == 1)) {
-                    mtsGlobalAll.newsnotify(this)
+            //novinky nové verze
+            if ((config.showNews < versionCode) || (DebugFlag.isDebugMode() && isShown < 0)) {
+                isShown = 0
+                mtsGlobalAll.newsnotify(this)
                 config.showNews = versionCode
+                config.firstLaunchTS = System.currentTimeMillis()
+            }
+            else {
+                //tipy pro rychlejší práci
+                val now = System.currentTimeMillis()
+                if (config.firstLaunchTS == 0L) config.firstLaunchTS = now
+                val days = TimeUnit.MILLISECONDS.toDays(now - config.firstLaunchTS)
+                if ((days > 2  && config.launchContactDetailsCount > 5) || (DebugFlag.isDebugMode() && isShown < 1)) { //více než 2 dní a vice než 5x zobrazil detail hovoru přes menu
+                    //tip že klikem na obrázek vyvolá detail hovoru
+                    mtsGlobalAll.newsnotify(this, 1)
+                    isShown = 1
+                    config.firstLaunchTS = now
+                    config.launchContactDetailsCount = -1
+                }
+                else if( (days > 2  && config.actionMenuShownCount >= 0 && config.actionMenuShownCount <= 1) || (DebugFlag.isDebugMode() && isShown < 2)){ //více než 2 dní a ještě nezobrazil action menu
+                    //tip na existenci action menu
+                    mtsGlobalAll.newsnotify(this, 2)
+                    isShown = 2
+                    config.firstLaunchTS = now
+                    config.actionMenuShownCount = -1
+                }
+
             }
         }
         }
@@ -228,9 +258,17 @@ class MainActivity : SimpleActivity() {
         }
 
         val formatPhoneNumbers = config.formatPhoneNumbers
+        var isBindChange = false
         if (storedFormatPhoneNumbers != config.formatPhoneNumbers) {
             storedFormatPhoneNumbers = formatPhoneNumbers
             invalidateRecents = true
+            isBindChange = true
+        }
+
+        val currentLanguage = appLocaleCountry()
+        if  (storedLanguage != currentLanguage){
+            storedLanguage = currentLanguage
+            isBindChange = true
         }
 
         val groupingCalls = config.groupSubsequentCalls
@@ -240,7 +278,7 @@ class MainActivity : SimpleActivity() {
         }
 
         val fontSize = config.fontSize
-        if (storedFontSize != fontSize) {
+        if ((storedFontSize != fontSize) || (isBindChange)) {
             storedFontSize = fontSize
             setupTabs(true)
             getAllFragments().forEach { fragment ->
@@ -249,8 +287,6 @@ class MainActivity : SimpleActivity() {
         }
 
         checkShortcuts()
-
-        mtsGlobalAll.numberOfReadySim(this)
 
         if (invalidateRecents) {
             RecentsQueryLimits.setRefreshState(true)
@@ -398,7 +434,7 @@ class MainActivity : SimpleActivity() {
                 getTextColor = { config.popupMenuTextColor },
                 getBackgroundColor = { config.popupMenuBackgroundColor },
                 isColoringEnabled = { colorizerEnabled },
-                isDebugEnabled = { iSaveDebugMode == 1 }
+                isDebugEnabled = { DebugFlag.isDebugMode() }
                )
             }
 
@@ -730,9 +766,8 @@ class MainActivity : SimpleActivity() {
                 binding.viewPager.currentItem = it.position
                 updateBottomTabItemColors(it.customView, true, getSelectedTabDrawableIds()[it.position], baseConfigbackgroundColor)
 
-                if (currentTabType == TAB_CALL_HISTORY) {
-                    clearMissedCalls()
-                }
+                if (currentTabType == TAB_CALL_HISTORY)  clearMissedCalls()
+
                 refreshMenuItems()
             }
         )
@@ -856,11 +891,27 @@ class MainActivity : SimpleActivity() {
         binding.mainMenu.binding.topToolbarSearch.setText(contactName)
     }
 
-    fun showContactCallHistory(contactName: String, sUri: String? = null,  iContact: Int, handleOfRecent: PhoneAccountHandle? = null) {
+    fun showContactCallHistory(
+        contactName: String,
+        sUri: String? = null,
+        iContact: Int,
+        handleOfRecent: PhoneAccountHandle? = null,
+        contact: Contact? = null,
+        recent : RecentCall? = null
+    ) {
         if (config.showTabs and TAB_CALL_HISTORY == 0) return
         val fragment = getRecentsFragment() ?: return
         // viz. RecentsFragment.updateKnownContactCalls
-        ContactCallHistoryDialog(this, fragment, contactName, sUri, iContact, handleOfRecent)
+        ContactCallHistoryDialog(
+            this,
+            fragment,
+            contactName,
+            sUri,
+            iContact,
+            handleOfRecent,
+            contact,
+            recent
+        )
     }
 
     private fun getCurrentFragment(): MyViewPagerFragment<*>? = getAllFragments().getOrNull(binding.viewPager.currentItem)

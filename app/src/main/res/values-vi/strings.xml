@@ -1,0 +1,379 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+<string name="app_launcher_name">MTS Dialer</string>
+<string name="sms_app_name">MTS SMS (beta)</string>
+
+<string name="show_sms_icon">Hiển thị ứng dụng SMS (beta)</string>
+<string name="add_contact_or_number">Thêm liên hệ hoặc số…</string>
+<string name="confirm_selection">Xác nhận</string>
+<string name="play">Phát</string>
+<string name="attachment">Tệp đính kèm</string>
+<string name="message_not_sent_touch_retry">Tin nhắn chưa được gửi. Chạm để thử lại</string>
+<string name="sending">Đang gửi</string>
+<string name="invalid_short_code">Mã ngắn không hợp lệ</string>
+<string name="cancel_schedule_send">Hủy gửi theo lịch</string>
+<string name="type_a_message">Nhập tin nhắn</string>
+<string name="sms">SMS</string>
+<string name="choose_photo">Chọn ảnh</string>
+<string name="choose_video">Chọn video</string>
+<string name="take_photo">Chụp ảnh</string>
+<string name="choose_file">Chọn tệp</string>
+<string name="schedule_message">Lên lịch tin nhắn</string>
+    <string name="loading_messages">Đang tải tin nhắn…</string>
+    <string name="no_conversations_found">Không tìm thấy cuộc trò chuyện nào đã lưu</string>
+    <string name="start_conversation">Bắt đầu cuộc trò chuyện</string>
+    <string name="type_2_characters">Nhập ít nhất 2 ký tự để bắt đầu tìm kiếm.</string>
+    <string name="no_items_found">Không tìm thấy mục nào.</string>
+    <string name="draft">Bản nháp</string>
+
+    <string name="filter_blocked_numbers">Lọc 🔍</string>
+    <string name="filter_blocked_numbers_helper_text">Nhập số, tên hoặc một phần của chúng. Để trống ô này để xóa bộ lọc và xem tất cả số bị chặn.</string>
+    <string name="blocked_numbers_no_filter_results">Không có mục nào khớp với bộ lọc %1$s</string>
+    <string name="clear_blocked_numbers_filter">Xóa bộ lọc</string>
+
+<string name="unblock_number">Bỏ chặn số</string>
+<string name="block_number_success">Đã chặn số</string>
+<string name="block_number_fail">Lỗi, số chưa được chặn</string>
+<string name="unblock_number_success">Đã bỏ chặn số</string>
+<string name="unblock_number_fail">Lỗi, số chưa được bỏ chặn</string>
+<string name="numbers_blocked_ok">Đã chặn:</string>
+<string name="numbers_unblocked_ok">Đã bỏ chặn:</string>
+<string name="numbers_block_failed">Lỗi khi chặn:</string>
+<string name="numbers_unblock_failed">Lỗi khi bỏ chặn:</string>
+<string name="unblock_confirmation">Bạn có chắc muốn bỏ chặn %s không?</string>
+
+<string name="contact_notes_save_changes">Lưu thay đổi?</string>
+<string name="contact_notes_save">Lưu</string>
+<string name="contact_notes_discard">Hủy bỏ</string>
+<string name="contact_notes_delete_confirm">Bạn có chắc muốn xóa ghi chú này không? Hành động này không thể hoàn tác.</string>
+<string name="contact_notes_title">Ghi chú liên hệ</string>
+<string name="notes_edit">Sửa ghi chú</string>
+<string name="notes_save">Lưu ghi chú</string>
+<string name="notes_delete">Xóa ghi chú</string>
+<string name="show_notes">Hiện ghi chú</string>
+<string name="hide_notes">Ẩn ghi chú</string>
+
+ <string name="quick_sms_sending">Đang gửi tin nhắn...</string>
+    <string name="quick_sms_waiting">Đang chờ kết quả… %1$d giây</string>
+    <string name="quick_sms_sent">Đã gửi SMS thành công</string>
+    <string name="quick_sms_failed">SMS chưa được gửi: %1$s</string>
+    <string name="quick_sms_emoji_ok">✅</string>
+    <string name="quick_sms_emoji_error">⚠️</string>
+    <string name="quick_sms_error_no_service">không có sóng</string>
+    <string name="quick_sms_error_radio_off">sóng vô tuyến đã tắt (chế độ máy bay?)</string>
+    <string name="quick_sms_error_null_pdu">tin nhắn không hợp lệ</string>
+    <string name="quick_sms_error_generic">lỗi chung (số dư, SIM, mạng)</string>
+    <string name="quick_sms_error_code">mã lỗi %1$d</string>
+    <string name="quick_sms_error_timeout">hệ thống không phản hồi trong vòng %1$d giây (SMS vẫn có thể đã được gửi)</string>
+
+<string name="auth_key_use_scrcpy">Dùng scrcpy</string>
+<string name="show_log">Hiện nhật ký</string>
+<string name="auth_key_info_read_more">...xem thêm</string>
+    <string name="auth_key_info_read_less"></string>
+    <string name="auth_key_status_shizuku">Shizuku</string>
+    <string name="auth_key_status_battery">Tối ưu hóa pin của Shizuku</string>
+   <string name="auth_key_status_scrcpy">scrcpy-server-v%1$s</string>
+    <string name="auth_key_value_installed">Đã cài đặt</string>
+    <string name="auth_key_value_missing">Thiếu</string>
+    <string name="auth_key_value_battery_unrestricted">Không hạn chế</string>
+    <string name="auth_key_value_battery_optimized">Đã tối ưu hóa</string>
+    <string name="auth_key_value_scrcpy_missing">Thiếu</string>
+    <string name="auth_key_input_hint">Cách lấy khóa? Mở Shizuku, tìm và nhấn nút VIEW INTENTS (Control Shizuku with automation apps). Khóa cho phép khởi động Shizuku khi bạn nhấn nút ghi âm và dừng nó khi cuộc gọi kết thúc. Tôi chỉ hỗ trợ bản fork của Thedjchi, cho phép các ứng dụng khác khởi động và dừng Shizuku. Để ghi âm giọng nói, Shizuku phải thực thi lệnh scrcpy-server có khả năng xử lý luồng âm thanh, vì vậy cần cả hai ứng dụng. Tôi có kiểm tra mã băm cho scrcpy-server vì có rất nhiều bản giả mạo. An toàn là điều rất quan trọng với tôi!</string>
+<string name="call_recording_info">Lưu ý về ghi âm cuộc gọi:\n\nViệc ghi âm cuộc gọi điện thoại có thể chịu sự điều chỉnh của quy định pháp luật, các hạn chế hoặc yêu cầu thông báo hay xin sự đồng ý của người tham gia cuộc gọi ở một số quốc gia hoặc trong một số trường hợp nhất định.\n\nTrước khi sử dụng tính năng này, hãy bảo đảm rằng việc sử dụng tuân thủ pháp luật và các quy định khác áp dụng tại quốc gia hoặc địa điểm của bạn.\n\nBạn hoàn toàn chịu trách nhiệm về cách sử dụng tính năng ghi âm cuộc gọi, bao gồm việc tuân thủ mọi nghĩa vụ pháp lý hiện hành và xin mọi sự đồng ý cần thiết.\n\nNhà phát triển ứng dụng không cung cấp tư vấn pháp lý và không chịu trách nhiệm về việc sử dụng tính năng này vi phạm pháp luật hiện hành.\n\nKhi sử dụng tính năng ghi âm cuộc gọi, bạn xác nhận rằng bạn đã đọc, hiểu và chấp nhận lưu ý này.\n\nViệc ghi âm được thực hiện bằng bản fork của Thedjchi cho ứng dụng Shizuku (moe.shizuku.privileged.api), bạn có thể tải về tại https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi\n </string>
+
+<string name="advanced_settings">Cài đặt nâng cao</string>
+<string name="allow_keep_screen_on">Luôn bật màn hình (SCREEN_ON) trong CallActivity</string>
+<string name="no_finish_dialpad_activity">Không đóng DialpadActivity sau khi bắt đầu cuộc gọi </string>
+<string name="vibrate_on_accept_call">Rung khi cuộc gọi đi được trả lời</string>
+<string name="vibrate_on_end_call">Rung khi cuộc gọi kết thúc</string>
+<string name="after_call_clear_search_and_set_default_tab">Xóa thanh tìm kiếm và đặt tab mặc định trong MainActivity sau khi cuộc gọi đi kết thúc</string>
+<string name="use_popup_menu_colorizer">Tô màu menu</string>
+<string name="show_checkmarks_on_switches">Hiện dấu tích trên công tắc</string>
+<string name="auto_dismiss_missed_call_notification">Tự động xóa thông báo cuộc gọi nhỡ khi mở ứng dụng</string>
+<string name="disable_third_dialog_button">Tắt nút thứ ba trong hộp thoại</string>
+
+<string name="scrcpy_missing_title">Thiếu scrcpy-server</string>
+<string name="scrcpy_missing_message">Để ghi âm cuộc gọi, ứng dụng này dùng scrcpy-server-v%1$s từ GitHub. Hãy dùng nút Tải xuống để tải tệp cần thiết, sau đó chọn Nhập. Trước đây tệp này được đóng gói cùng ứng dụng, nhưng quy tắc của F-Droid cấm tải xuống và thêm tệp nhị phân từ internet trong quá trình build.</string>
+<string name="scrcpy_missing_message_snack_bar">Ghi âm cuộc gọi đã được bật nhưng sẽ không hoạt động vì thiếu tệp scrcpy-server.jar</string>
+<string name="scrcpy_pick_file">Nhập</string>
+<string name="scrcpy_download">Tải xuống</string>
+<string name="scrcpy_sucess">Đã nhập scrcpy-server thành công</string>
+<string name="scrcpy_error">Mã kiểm tra (checksum) của scrcpy-server không khớp</string>
+
+<string name="ring_duration">đổ chuông %1$s</string>
+<string name="bold_dialog_buttons">In đậm các nút trong hộp thoại</string>
+
+<string name="last_update_info">💙 Quá trình phát triển không bao giờ dừng lại! Tôi liên tục làm việc trên các tính năng, cải tiến và bản sửa lỗi mới. Nếu bạn thích ứng dụng này, hãy cân nhắc ủng hộ việc phát triển bằng một khoản quyên góp (xem mục Giới thiệu). Sự đóng góp của bạn giúp tôi tiếp tục cải thiện ứng dụng. Cảm ơn bạn.</string>
+
+<string name="default_reset">Mặc định</string>
+<string name="reported_spam_numbers">Số đã báo cáo là spam</string>
+<string name="no_reported_spam_numbers">Bạn chưa báo cáo số nào là spam.</string>
+<string name="avatar_settings">🎭 Ảnh đại diện</string>
+<string name="avatar_default_title">Ảnh đại diện mặc định:</string>
+<string name="avatar_custom_title">Ảnh đại diện tùy chỉnh:</string>
+<string name="avatar_unknown_contact">Liên hệ không xác định</string>
+<string name="avatar_blocked_call">Cuộc gọi bị chặn</string>
+<string name="avatar_remove">Xóa</string>
+
+<string name="remove_confirmation_single">Bạn có thực sự muốn xóa bản ghi này không?\n%s</string>
+
+<string name="report_spam">Báo cáo là spam</string>
+    <string name="spam_report_question">Bạn có muốn báo cáo số %1$s là cuộc gọi spam không?</string>
+    <string name="spam_report_comment_hint">Nhận xét của bạn...</string>
+    <string name="spam_category_scam">🎣 Lừa đảo</string>
+    <string name="spam_category_telemarketing">🗣️ Tiếp thị qua điện thoại</string>
+    <string name="spam_category_silent_call">🤖 Cuộc gọi im lặng (robot)</string>
+    <string name="spam_category_financial_services">💰 Dịch vụ tài chính</string>
+    <string name="spam_category_debt_collection">🥊 Đòi nợ</string>
+    <string name="spam_category_business">🏢 Doanh nghiệp</string>
+    <string name="spam_category_retail">🛒 Bán lẻ</string>
+    <string name="spam_category_other">⛔ Khác</string>
+
+<string name="shake_effect_long_press_hint">Nhấn giữ để đặt văn bản tùy chỉnh...</string>
+
+<string name="privacy_policy_section">Chính sách quyền riêng tư</string>
+<string name="privacy_agree">Đồng ý</string>
+<string name="privacy_decline">Từ chối</string>
+<string name="revoke_consent">Thu hồi sự đồng ý</string>
+
+<string name="recents_still_loading">Vui lòng đợi cho đến khi tải xong toàn bộ lịch sử cuộc gọi...</string>
+<string name="is_spam_call">Có thể là cuộc gọi spam</string>
+<string name="blocked_calls_mts">Cuộc gọi bị chặn</string>
+<string name="add_blocked_number_helper_text">Nhập số chính xác hoặc mẫu có dấu * hoặc ? (ví dụ: *333*, +1*8888, +42?607*) để chặn mọi cuộc gọi từ các số khớp. Dấu hoa thị * đại diện cho số ký tự bất kỳ, còn dấu hỏi ? đại diện cho đúng một ký tự. Hiện cũng có thể áp dụng quy tắc phủ định bằng ký tự !; ví dụ, !+420* sẽ chặn tất cả các số không khớp với +420* (do đó có thể dễ dàng chặn mọi cuộc gọi quốc tế bằng quy tắc phủ định với mã quốc gia của bạn)</string>
+<string name="block_error_string_value">Mẫu này không được phép</string>
+
+<string name="transfers">Chuyển dữ liệu</string>
+<string name="transfer_import">Nhập 📦→📱</string>
+<string name="transfer_export">Xuất 📱→📦</string>
+<string name="transfer_contacts">👤 Danh bạ</string>
+<string name="transfer_contacts_sim">👤 Danh bạ (SIM)</string>
+<string name="transfer_blocked_numbers">⛔ Số bị chặn</string>
+<string name="transfer_call_history">🕒 Lịch sử cuộc gọi</string>
+<string name="transfer_settings">⚙️ Cài đặt</string>
+<string name="transfer_no_active_sim">Không có SIM đang hoạt động</string>
+<string name="transfer_sim_import_message">Thao tác này sẽ nhập các liên hệ lưu trên SIM vào bộ nhớ ẩn (các ứng dụng khác không nhìn thấy). Bạn có thể nhập nhiều lần; sẽ không tạo ra bản trùng lặp. Chọn SIM và nhấn OK.</string>
+<string name="highlight_call_buttons">Làm nổi bật các nút trên màn hình cuộc gọi</string>
+
+<string name="allow_record_calls">Cho phép ghi âm cuộc gọi</string>
+<string name="call_recording_title">Ghi âm cuộc gọi</string>
+<string name="call_recording_agree">Tôi đã đọc và đồng ý</string>
+<string name="call_recording_key_hint">Khóa xác thực Shizuku</string>
+<string name="call_recording_key_invalid">Khóa không hợp lệ</string>
+<string name="call_recording_key_saved">Kiểm tra thành công, đã lưu khóa</string>
+<string name="call_recording_files">Cuộc gọi đã ghi âm</string>
+<string name="start_call_recording">Bắt đầu ghi âm</string>
+<string name="stop_call_recording">Dừng ghi âm</string>
+<string name="recording_start_failed">Không thể bắt đầu ghi âm</string>
+<string name="recorded_files_missing">Tệp không còn tồn tại</string>
+<string name="recorded_files_delete_failed">Không thể xóa tệp</string>
+<string name="recorded_files_play">Phát</string>
+<string name="recorded_files_export">Xuất</string>
+<string name="recorded_files_refresh">Làm mới</string>
+<string name="call_recording_files_empty">Không tìm thấy bản ghi âm nào...</string>
+
+
+<string name="send_message">Gửi tin nhắn</string>
+<string name="hide_number_for_saved_contact">Không hiển thị số điện thoại trong cuộc gọi nếu đó là liên hệ đã lưu</string>
+<string name="privacy_acknowledge">Tôi đã hiểu</string>
+    <string name="block_confirmation">Bạn có chắc muốn chặn %s không?</string>
+    <string name="block_unknown_calls">Chặn cuộc gọi từ số không có trong danh bạ</string>
+    <string name="block_hidden_calls">Chặn cuộc gọi từ số ẩn</string>
+    <string name="block_unknown_messages">Chặn tin nhắn từ số không có trong danh bạ</string>
+    <string name="block_hidden_messages">Chặn tin nhắn từ số ẩn</string>
+    <string name="must_make_default_caller_id_app">Không thể chặn số lạ nếu không có quyền nhận diện người gọi.</string>
+    <string name="block_contact">Chặn liên hệ</string>
+    <string name="block_contact_success">Đã chặn liên hệ</string>
+    <string name="block_contact_fail">Không thể chặn liên hệ</string>
+    <string name="unblock_contact">Bỏ chặn liên hệ</string>
+    <string name="unblock_contact_success">Đã bỏ chặn liên hệ</string>
+    <string name="unblock_contact_fail">Không thể bỏ chặn liên hệ</string>
+
+<string name="update_done">Đã cập nhật lên v</string>
+<string name="not_permissions_info">Ứng dụng không có các quyền cần thiết và có thể không hoạt động đúng.</string>
+<string name="edit_sms_templates"> ✍️ Sửa mẫu SMS</string>
+<string name="sms_edit_hint_double_tap">Nhấn đúp hoặc nhấn giữ để sửa</string>
+<string name="sms_add_new_template">+ Thêm mẫu mới</string>
+<string name="could_not_send_sms">Bạn đã bật chức năng từ chối cuộc gọi bằng SMS, nhưng ứng dụng không có quyền gửi SMS...</string>
+<string name="show_decline_and_sms_button">Bật nút Từ chối và gửi SMS</string>
+<string name="decline_with_sms">Từ chối và gửi SMS</string>
+<string name="contacts_duplicity">Có vẻ bạn đã bật liên hệ từ nhiều nguồn vì phát hiện các số trùng lặp...</string>
+
+<string name="import_perfs">Nhập cài đặt</string>
+<string name="export_perfs">Xuất cài đặt</string>
+<string name="choose_audio_route">Chọn đường truyền âm thanh</string>
+<string name="show_grouped_calls">Hiện cuộc gọi theo nhóm</string>
+
+
+<string name="mts_active_call">Cuộc gọi đang diễn ra</string>
+<string name="shake_call_effect">Hiệu ứng rung khi xác nhận cuộc gọi đi</string>
+<string name="mts_none"> </string>
+<string name="change_photo">Đổi ảnh</string>
+<string name="toggle_favorite">Bật/tắt yêu thích</string>
+<string name="prefix">Danh xưng đứng trước</string>
+<string name="nickname">Biệt danh</string>
+<string name="suffix">Hậu tố</string>
+<string name="pobox">Hộp thư bưu điện</string>
+<string name="neighborhood">Khu phố</string>
+<string name="address">Địa chỉ</string>
+<string name="street">Đường</string>
+<string name="skype">Skype</string>
+<string name="im">IM</string>
+<string name="no_groups">Không có nhóm</string>
+<string name="email">Email</string>
+<string name="job_position">Chức vụ</string>
+<string name="company">Công ty</string>
+<string name="notes">Ghi chú</string>
+<string name="postcode">Mã bưu chính</string>
+<string name="city">Thành phố</string>
+<string name="region">Tỉnh/Vùng</string>
+<string name="country">Quốc gia</string>
+<string name="website">Trang web</string>
+<string name="birthday">Sinh nhật</string>
+<string name="anniversary">Ngày kỷ niệm</string>
+<string name="aim">AIM</string>
+<string name="windows_live">Windows Live</string>
+<string name="yahoo">Yahoo</string>
+<string name="qq">QQ</string>
+<string name="hangouts">Hangouts</string>
+<string name="icq">ICQ</string>
+<string name="jabber">Jabber</string>
+<string name="fields_empty">Chưa điền trường nào</string>
+<string name="contact_date_events"> thêm ngày...</string>
+
+<string name="import_target_name">Tên</string>
+<string name="import_target_type">Loại</string>
+<string name="filter_only_contacts_without_numbers">Chỉ liên hệ không có số</string>
+<string name="tap_to_view_missed_calls">Chạm để xem cuộc gọi nhỡ</string>
+<string name="tap_to_view_next">Chạm để xem các cuộc gọi cũ hơn...</string>
+<string name="speed_dial">Quay số nhanh</string>
+<string name="dialer">Trình quay số</string>
+ <string name="fast_dial_mts">Quay số nhanh</string>
+ <string name="blocked_numbers_mts">Chặn &amp; spam</string>
+<string name="error_autoremoveperm_mts">Bạn đã bật tự động xóa quyền cho ứng dụng này. Hãy tắt tùy chọn đó.</string>
+ <string name="perm_mts">Kiểm tra quyền</string>
+ <string name="speaker_mts">Loa ngoài tích hợp</string>
+ <string name="ear_mts">Loa thoại (loa trong) tích hợp</string>
+<string name="select_audio_mts">Chọn thiết bị</string>
+<string name="cancel_mts">Hủy</string>
+<string name="missed_call1_mts">Cuộc gọi nhỡ</string>
+<string name="missed_call2_mts">Cuộc gọi nhỡ</string>
+<string name="missed_call3_mts">cuộc gọi nhỡ</string>
+<string name="number_type1_mts">nhập tay</string>
+<string name="number_type2_mts">số chưa lưu</string>
+<string name="number_type3_mts">bị chặn!</string>
+<string name="number_type4_mts">số chính</string>
+<string name="number_type5_mts">số ẩn</string>
+<string name="number_type6_mts">số gọi gần nhất</string>
+<string name="call_type1_mts">cuộc gọi đến</string>
+<string name="call_type2_mts">cuộc gọi đi</string>
+<string name="call_type3_mts">cuộc gọi nhỡ</string>
+<string name="call_type4_mts">hộp thư thoại</string>
+<string name="call_type5_mts">cuộc gọi bị từ chối</string>
+<string name="call_type6_mts">cuộc gọi bị chặn</string>
+<string name="call_type7_mts">đã nhận trên thiết bị khác</string>
+<string name="call_type8_mts">loại không xác định</string>
+<string name="save_custom_sim1_mts">cho số</string>
+<string name="save_custom_sim2_mts">đã được lưu</string>
+<string name="delete_custom_sim1_mts">SIM mặc định cho số</string>
+<string name="delete_custom_sim2_mts">đã được xóa</string>
+<string name="call_now_mts_a">Để bắt đầu cuộc gọi</string>
+<string name="call_now_mts_b">chạm vào đây</string>
+<string name="none_sim_mts">không có (e)SIM</string>
+<string name="none_simslot_mts">Không có tài khoản/SIM khả dụng để gọi !</string>
+<string name="none_simslot2_mts">Không có khe SIM khả dụng!</string>
+<string name="call_error1_text_mts">nằm trong danh sách số bị chặn. Không thể thực hiện cuộc gọi cho đến khi bạn bỏ chặn số này.</string>
+<string name="call_error1_title_mts">Số bị chặn</string>
+<string name="call_error1_number_mts">Số</string>
+<string name="call_empty_string_mts">là chuỗi rỗng !</string>
+<string name="dialog_back">Quay lại</string>
+<string name="dialog_ok">OK</string>
+<string name="dialog_close">Đóng</string>
+<string name="dialog_call">Gọi</string>
+<string name="dialog_sms">SMS</string>
+<string name="call_from_sim_mts">đang gọi từ SIM </string>
+<string name="about_mts">Giới thiệu</string>
+<string name="error_default_dialer_mts">Vui lòng đặt ứng dụng này làm trình quay số mặc định. Trên một số điện thoại, bạn cần thực hiện thủ công trong cài đặt hệ thống Android!</string>
+<string name="error_default_app_mts">Vui lòng đặt ứng dụng này làm ứng dụng mặc định để nhận diện người gọi và spam. Trên một số điện thoại, bạn cần thực hiện thủ công trong cài đặt hệ thống Android!</string>
+<string name="error_allok_mts">Tất cả quyền cần thiết đã được cấp đúng</string>
+    <string name="default_phone_app_prompt">Vui lòng đặt ứng dụng này làm ứng dụng Điện thoại mặc định. Trên một số điện thoại, bạn cần thực hiện thủ công trong cài đặt hệ thống Android!</string>
+    <string name="allow_displaying_over_other_apps">Vui lòng cho phép hiển thị trên các ứng dụng khác để ứng dụng hoạt động ổn định</string>
+
+
+    <string name="could_not_access_contacts">Không thể truy cập danh bạ của bạn</string>
+
+
+    <string name="no_previous_calls">Không tìm thấy cuộc gọi trước đó nào</string>
+    <string name="could_not_access_the_call_history">Không thể truy cập lịch sử cuộc gọi</string>
+    <string name="request_access">Yêu cầu quyền truy cập</string>
+    <string name="remove_confirmation">Bạn có chắc muốn xóa các mục đã chọn không?</string>
+    <string name="clear_history_confirmation">Bạn có chắc muốn xóa toàn bộ Lịch sử cuộc gọi không?</string>
+    <string name="clear_call_history">Xóa lịch sử cuộc gọi</string>
+    <string name="show_call_details">Hiện chi tiết cuộc gọi</string>
+
+
+    <string name="dialpad">Bàn phím quay số</string>
+    <string name="asterisk">Dấu sao</string>
+    <string name="hashtag">Dấu thăng</string>
+    <string name="call_number">Gọi số</string>
+    <string name="dialpad_beeps">Bật âm bíp khi nhấn phím trên bàn phím quay số</string>
+    <string name="dialpad_t9">Bật tìm kiếm T9</string>
+    <string name="dialpad_vibrations">Bật rung khi nhấn phím trên bàn phím quay số</string>
+
+
+    <string name="accept">Chấp nhận</string>
+    <string name="accept_call">Trả lời cuộc gọi</string>
+    <string name="decline">Từ chối</string>
+    <string name="decline_call">Từ chối cuộc gọi</string>
+    <string name="unknown_caller">Người gọi không xác định</string>
+    <string name="is_calling">Đang gọi</string>
+    <string name="dialing">Đang quay số</string>
+    <string name="call_ended">Cuộc gọi đã kết thúc</string>
+    <string name="call_ending">Đang kết thúc cuộc gọi</string>
+    <string name="ongoing_call">Cuộc gọi đi</string>
+    <string name="select_sim">Chọn SIM cho cuộc gọi này</string>
+    <string name="always_use_this_sim">Luôn dùng SIM này cho số này</string>
+    <string name="unset_default_sim">Bỏ SIM mặc định</string>
+    <string name="calls">Cuộc gọi</string>
+    <string name="turn_microphone_on">Bật micrô</string>
+    <string name="turn_microphone_off">Tắt micrô</string>
+    <string name="turn_speaker_on">Bật loa</string>
+    <string name="turn_speaker_off">Tắt loa</string>
+    <string name="show_dialpad">Hiện bàn phím quay số</string>
+    <string name="hide_dialpad">Ẩn bàn phím quay số</string>
+    <string name="end_call">Kết thúc cuộc gọi</string>
+    <string name="hold_call">Giữ cuộc gọi</string>
+    <string name="resume_call">Tiếp tục cuộc gọi</string>
+    <string name="call_on_hold">Đang giữ</string>
+    <string name="call_swap">Đổi cuộc gọi</string>
+    <string name="call_merge">Gộp cuộc gọi</string>
+    <string name="call_split">Tách cuộc gọi</string>
+    <string name="call_add">Thêm cuộc gọi</string>
+    <string name="conference_manage">Quản lý cuộc gọi hội nghị</string>
+    <string name="conference">Hội nghị</string>
+    <string name="audio_route_speaker">Loa</string>
+    <string name="audio_route_earpiece">Loa thoại</string>
+    <string name="audio_route_bluetooth">Bluetooth</string>
+    <string name="audio_route_wired_headset">Tai nghe có dây</string>
+    <string name="audio_route_wired_or_earpiece">Có dây hoặc loa thoại</string>
+    <string name="calling_blocked_number">Số bạn đang gọi đã bị chặn</string>
+    <string name="call_is_being_connected">Cuộc gọi của bạn đang được kết nối…</string>
+    <string name="call_notification_channel">Trạng thái cuộc gọi</string>
+    <string name="call_notification_channel_high_priority">Trạng thái cuộc gọi (ưu tiên cao)</string>
+    <string name="other_info_notification_channel">Cập nhật và thông tin khác</string>
+
+    <string name="speed_dial_title">🥏 Quay số nhanh</string>
+    <string name="manage_speed_dial">🥏 Quay số nhanh</string>
+    <string name="speed_dial_label">Chạm vào một số để gán liên hệ cho số đó. Sau đó bạn có thể gọi nhanh liên hệ đó bằng cách nhấn giữ số tương ứng trên bàn phím quay số.</string>
+
+    <string name="group_subsequent_calls">Nhóm các cuộc gọi liên tiếp với cùng một số trong nhật ký cuộc gọi</string>
+    <string name="open_dialpad_by_default">Mở bàn phím quay số theo mặc định khi ứng dụng khởi động</string>
+    <string name="disable_proximity_sensor">Tắt cảm biến tiệm cận trong cuộc gọi</string>
+    <string name="disable_swipe_to_answer">Thay thao tác vuốt bằng chạm khi trả lời cuộc gọi đến</string>
+    <string name="show_blur_incoming_calls_full_screen">Hiệu ứng làm mờ trên màn hình khóa Android 16+</string>
+    <string name="show_incoming_calls_full_screen">Luôn hiển thị cuộc gọi đến toàn màn hình</string>
+    <string name="hide_dialpad_numbers">Ẩn số trên bàn phím quay số</string>
+    <string name="export_call_history">Xuất lịch sử cuộc gọi</string>
+    <string name="import_call_history">Nhập lịch sử cuộc gọi</string>
+    <string name="export_contacts">Xuất danh bạ (.vcf)</string>
+    <string name="import_contacts">Nhập danh bạ (.vcf)</string>
+</resources>

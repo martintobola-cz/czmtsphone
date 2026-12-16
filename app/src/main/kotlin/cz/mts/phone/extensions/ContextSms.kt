@@ -1,5 +1,6 @@
 package cz.mts.phone.extensions
 
+import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteException
@@ -8,7 +9,6 @@ import android.provider.Telephony.Mms
 import android.provider.Telephony.MmsSms
 import android.provider.Telephony.Sms
 import android.provider.Telephony.Threads
-import android.telephony.SubscriptionManager
 import android.text.TextUtils
 import androidx.core.net.toUri
 import cz.mts.base.extensions.areDigitsOnly
@@ -17,13 +17,18 @@ import cz.mts.base.extensions.getIntValue
 import cz.mts.base.extensions.getIntValueOr
 import cz.mts.base.extensions.getLongValue
 import cz.mts.base.extensions.getStringValue
-import cz.mts.base.extensions.isNumberBlocked
 import cz.mts.base.extensions.queryCursor
 import cz.mts.base.extensions.showErrorToast
 import cz.mts.base.models.contacts.Contact
 import cz.mts.phone.helpers.CacheContacts
 import cz.mts.phone.helpers.SimCache
 import cz.mts.phone.models.Conversation
+import kotlin.text.contains
+import kotlin.text.ifBlank
+import kotlin.text.isEmpty
+import kotlin.text.orEmpty
+import kotlin.text.split
+import kotlin.text.toInt
 
 /**
  * Náhrada za 1375řádkový Context.kt - jen to, co je potřeba pro seznam konverzací
@@ -94,11 +99,9 @@ fun Context.getConversations(
             val recipientIds =
                 rawIds.split(" ").filter { it.areDigitsOnly() }.map { it.toInt() }.toMutableList()
             val phoneNumbers = getThreadPhoneNumbers(recipientIds)
-            if (phoneNumbers.isEmpty() || phoneNumbers.any {
-                    isNumberBlocked(it, blockedNumbers)
-                }) {
-                return@queryCursorUnsafe
-            }
+            if (phoneNumbers.isEmpty())// || phoneNumbers.any { isNumberBlocked(it, blockedNumbers)})
+               return@queryCursorUnsafe
+
 
             val contacts = phoneNumbers.map { CacheContacts.findContactByPhoneNumber(it) }
             val names = phoneNumbers.mapIndexed { i, number -> contacts[i].displayNameOr(number) }
@@ -296,3 +299,35 @@ private fun Context.queryCursorUnsafe(
 //fun Context.subscriptionManagerCompat(): SubscriptionManager {
 //    return getSystemService(SubscriptionManager::class.java)
 //}
+
+/**
+ * Označí všechny přijaté SMS a MMS ve vlákně jako přečtené (a viděné) v systémovém provideru.
+ * Pozor: zápis do SMS providera smí od Androidu 4.4 jen výchozí SMS aplikace. Ostatní aplikace
+ * buď dostanou SecurityException, nebo se update tiše ignoruje - proto je vše v try/catch.
+ * Volej z vlákna na pozadí.
+ */
+fun Context.markThreadMessagesRead(threadId: Long) {
+    val id = threadId.toString()
+    try {
+        val smsValues = ContentValues().apply {
+            put(Sms.READ, 1)
+            put(Sms.SEEN, 1)
+        }
+        val smsSelection =
+            "${Sms.THREAD_ID}=? AND ${Sms.TYPE}=? AND (${Sms.READ}=? OR ${Sms.SEEN}=?)"
+        val smsArgs = arrayOf(id, Sms.MESSAGE_TYPE_INBOX.toString(), "0", "0")
+        contentResolver.update(Sms.CONTENT_URI, smsValues, smsSelection, smsArgs)
+
+        val mmsValues = ContentValues().apply {
+            put(Mms.READ, 1)
+            put(Mms.SEEN, 1)
+        }
+        val mmsSelection =
+            "${Mms.THREAD_ID}=? AND ${Mms.MESSAGE_BOX}=? AND (${Mms.READ}=? OR ${Mms.SEEN}=?)"
+        val mmsArgs = arrayOf(id, Mms.MESSAGE_BOX_INBOX.toString(), "0", "0")
+        contentResolver.update(Mms.CONTENT_URI, mmsValues, mmsSelection, mmsArgs)
+    } catch (_: SecurityException) {
+        // aplikace není výchozí SMS aplikace
+    } catch (_: Exception) {
+    }
+}

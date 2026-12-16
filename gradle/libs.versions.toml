@@ -43,7 +43,8 @@ autofitTextView = "0.2.1"
 ezVcard = "0.12.2"
 gson = "2.15.0"
 indicatorFastScroll = "c7873f7168"
-libphonenumber = "9.0.45"
+#libphonenumber = "9.0.45"
+libphonenumberAndroid = "9.0.40"
 libphonenumberGeocoder = "3.45"
 recyclerviewFastscroller = "1.0.0"
 rtlViewpager = "2.0.2"
@@ -51,7 +52,7 @@ shizuku = "13.1.5"
 
 # scrcpy-server (binary stahovaný při buildu, ne Maven závislost!!!)
 # Při změně verze aktualizuj i SHA256 v app/build.gradle.kts a zkontroluj zda stále sedí třídy a metody v Phone-main\app\src\main\kotlin\cz\mts\phone\recorder\.
-scrcpy = "5.0.1"
+scrcpy = "5.1"
 
 # Gradle / build
 gradlePlugins-agp = "8.13.2"
@@ -88,7 +89,7 @@ compose-material-icons = { module = "androidx.compose.material:material-icons-ex
 compose-animation = { module = "androidx.compose.animation:animation", version.ref = "compose" }
 compose-activity = { module = "androidx.activity:activity-compose", version.ref = "composeActivity" }
 compose-ui = { module = "androidx.compose.ui:ui", version.ref = "compose" }
-compose-ui-graphics = { module = "androidx.compose.ui:ui-graphics", version.ref = "uiGraphics" }
+#compose-ui-graphics = { module = "androidx.compose.ui:ui-graphics", version.ref = "uiGraphics" }
 compose-runtime = { module = "androidx.compose.runtime:runtime", version.ref = "compose" }
 compose-uiTooling-debug = { module = "androidx.compose.ui:ui-tooling", version.ref = "compose" }
 compose-uiTooling-preview = { module = "androidx.compose.ui:ui-tooling-preview", version.ref = "compose" }
@@ -122,8 +123,9 @@ autofit-text-view = { module = "me.grantland:autofittextview", version.ref = "au
 ez-vcard = { module = "com.googlecode.ez-vcard:ez-vcard", version.ref = "ezVcard" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 indicator-fast-scroll = { module = "org.fossify:IndicatorFastScroll", version.ref = "indicatorFastScroll" }
-libphonenumber = { module = "com.googlecode.libphonenumber:libphonenumber", version.ref = "libphonenumber" }
-libphonenumber-geocoder = { module = "com.googlecode.libphonenumber:geocoder", version.ref = "libphonenumberGeocoder" }
+libphonenumber = { module = "io.michaelrocks:libphonenumber-android", version.ref = "libphonenumberAndroid" }
+#libphonenumber = { module = "com.googlecode.libphonenumber:libphonenumber", version.ref = "libphonenumber" }
+#libphonenumber-geocoder = { module = "com.googlecode.libphonenumber:geocoder", version.ref = "libphonenumberGeocoder" }
 recyclerView-fastScroller = { module = "com.github.tibbi:RecyclerView-FastScroller", version.ref = "recyclerviewFastscroller" }
 rtl-viewpager = { module = "com.github.naveensingh:rtl-viewpager", version.ref = "rtlViewpager" }
 

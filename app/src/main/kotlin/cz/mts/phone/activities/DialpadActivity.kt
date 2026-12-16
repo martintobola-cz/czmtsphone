@@ -3,24 +3,18 @@ package cz.mts.phone.activities
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
-import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.os.VibrationEffect
+import android.os.*
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import androidx.annotation.RequiresApi
-import androidx.core.os.ConfigurationCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.net.toUri
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import cz.mts.base.extensions.*
 import cz.mts.base.helpers.*
-import cz.mts.base.helpers.DebugFlag.iSaveDebugMode
 import cz.mts.base.helpers.PhoneNumberHelper.normalizeDigitsOnly
 import cz.mts.base.models.SpeedDial
 import cz.mts.base.models.contacts.Contact
@@ -51,7 +45,7 @@ class DialpadActivity : SimpleActivity() {
     private var indexedSettings: T9Settings? = null
     private var t9Index: List<T9Entry> = emptyList()
 
-    private data class T9Settings(val enabled: Boolean, val locale: Locale)
+    private data class T9Settings(val searchEnabled: Boolean, val enabled: Boolean, val locale: Locale)
     private data class T9Key(val digits: String, val ranges: List<IntRange>) {
         fun match(query: String): List<IntRange> {
             val start = digits.indexOf(query)
@@ -65,10 +59,15 @@ class DialpadActivity : SimpleActivity() {
         val highlights: Map<Pair<String, Int>, ContactsAdapter.NameHighlight> = emptyMap()
     )
     private val t9IgnoredChars = "[\\p{P}\\s\\p{Z}]+".toRegex()
-    private val hanRegex = "\\p{IsHan}".toRegex()
-    // Kana včetně prodloužení samohlásky a poloviční šířky katakany.
-    // Kanji (Han) sem úmyslně nepatří.
-    private val kanaRegex = "[\\p{IsHiragana}\\p{IsKatakana}\\u30FC\\uFF70\\uFF9E\\uFF9F]".toRegex()
+    private val hanRegex: Regex? by lazy {
+        runCatching { "\\p{script=Han}".toRegex() }.getOrNull()
+    }
+
+    private val kanaRegex: Regex? by lazy {
+        runCatching {
+            "[\\p{script=Hiragana}\\p{script=Katakana}\\u30FC\\uFF70\\uFF9E\\uFF9F]".toRegex()
+        }.getOrNull()
+    }
     private val extraLatin = mapOf(
         'đ' to '3', 'ø' to '6', 'æ' to '2', 'œ' to '6',
         'ß' to '7', 'ð' to '3', 'þ' to '8', 'ł' to '5', 'ı' to '4'
@@ -142,10 +141,8 @@ class DialpadActivity : SimpleActivity() {
     /** Jazyk prostředků aplikace, nikoli Locale.getDefault(). */
     private var cyrillicLayout: CyrillicLayout? = null
 
-    private fun appLocale(): Locale =
-        ConfigurationCompat.getLocales(resources.configuration)[0] ?: Locale.ROOT
-
-    private fun currentT9Settings() = T9Settings(config.enableT9dialpad, appLocale())
+    private fun currentT9Settings() =
+        T9Settings(config.searchContactsWhileDialing, config.enableT9dialpad, appLocale())
 
     private fun resolveCyrillicLayout(locale: Locale): CyrillicLayout? {
         if (locale.language == "sr" && locale.script == "Latn") return null
@@ -389,6 +386,17 @@ class DialpadActivity : SimpleActivity() {
         bAllContactsLoaded = false
         val settings = currentT9Settings()
         val layout = resolveCyrillicLayout(settings.locale)
+        // Vyhledávání kontaktů vypnuto: nic nenačítáme ani neindexujeme.
+        if (!settings.searchEnabled) {
+            loadingContacts = false
+            allContacts = ArrayList()
+            t9Index = emptyList()
+            indexedSettings = settings
+            bAllContactsLoaded = true
+            val input = binding.dialpadInput.value
+            if (!isSecretCode(input)) dialpadValueChanged(input)
+            return
+        }
         CacheContacts.getCachedContacts(this) { contacts ->
             runOnUiThread {
                 if (isDestroyed || isFinishing || generation != loadGeneration) return@runOnUiThread
@@ -437,6 +445,10 @@ class DialpadActivity : SimpleActivity() {
             return
         }
         (binding.dialpadList.adapter as? ContactsAdapter)?.finishActMode()
+        if (!settings.searchEnabled) {
+            applyFilteredContacts(emptyList(), text, emptyMap(), false)
+            return
+        }
         val contacts = allContacts
         val index = t9Index
         filterJob = lifecycleScope.launch {
@@ -478,7 +490,7 @@ class DialpadActivity : SimpleActivity() {
             }
         }
 
-        binding.dialpadPlaceholder.beVisibleIf(filtered.isEmpty())
+        binding.dialpadPlaceholder.beVisibleIf(filtered.isEmpty() && config.searchContactsWhileDialing)
         binding.dialpadList.beVisibleIf(filtered.isNotEmpty())
         bLongClick = false
     }
@@ -557,7 +569,7 @@ class DialpadActivity : SimpleActivity() {
 
         fun isKana(index: Int): Boolean {
             val range = clusters[index]
-            return kanaRegex.containsMatchIn(name.substring(range.first, range.last + 1))
+            return kanaRegex?.containsMatchIn(name.substring(range.first, range.last + 1)) == true
         }
 
         var i = 0
@@ -636,7 +648,7 @@ class DialpadActivity : SimpleActivity() {
             val plain = convertNameToT9(cluster, layout)
             appendKey(original, originalRanges, plain, range)
             if (converter != null) {
-                val isHan = hanRegex.containsMatchIn(cluster)
+                val isHan = hanRegex?.containsMatchIn(cluster) == true
                 val converted = if (isHan) convertNameToT9(converter(cluster), layout) else plain
                 appendKey(full, fullRanges, converted, range)
                 if (converted.isEmpty()) {
@@ -672,9 +684,10 @@ class DialpadActivity : SimpleActivity() {
         for (contact in contacts) {
             currentCoroutineContext().ensureActive()
             val name = contact.getNameToDisplay()
-            val pinyin = converter?.takeIf { language == "zh" && hanRegex.containsMatchIn(name) }
+
+            val pinyin = converter?.takeIf { language == "zh" && hanRegex?.containsMatchIn(name) == true }
             val keys = buildNameKeys(name, layout, pinyin)
-            val allKeys = if (language == "ja" && converter != null && kanaRegex.containsMatchIn(name)) {
+            val allKeys = if (language == "ja" && converter != null && kanaRegex?.containsMatchIn(name) == true) {
                 (keys + buildJapaneseKey(name, layout, converter))
                     .filter { it.digits.isNotEmpty() }
                     .distinctBy { it.digits to it.ranges }
@@ -806,7 +819,7 @@ class DialpadActivity : SimpleActivity() {
     }
 
     private fun finishDialpadActivity() {
-        if (iSaveDebugMode == 1) return
+        if (DebugFlag.isDebugMode()) return
         if (config.noFinishDialPadActivity) return
         finish()
     }

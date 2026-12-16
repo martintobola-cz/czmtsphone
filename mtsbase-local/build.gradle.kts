@@ -105,7 +105,7 @@ dependencies {
     implementation(libs.androidx.swiperefreshlayout)
     implementation(libs.androidx.exifinterface)
     implementation(libs.libphonenumber)
-    implementation(libs.libphonenumber.geocoder)
+    //implementation(libs.libphonenumber.geocoder)
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.ez.vcard)
 

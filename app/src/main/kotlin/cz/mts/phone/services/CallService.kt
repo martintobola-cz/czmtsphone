@@ -1,12 +1,12 @@
 package cz.mts.phone.services
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.VibrationEffect
 import android.telecom.*
 import android.telephony.SubscriptionManager
+import cz.mts.base.extensions.getCallRegion
 import cz.mts.base.extensions.hasPermission
 import cz.mts.base.helpers.DebugFlag.isLastCallOutgoing
 import cz.mts.base.helpers.PERMISSION_POST_NOTIFICATIONS
@@ -337,22 +337,23 @@ class CallService : InCallService(), CallManagerListener {
     override fun onCallRemoved(call: Call) {
         super.onCallRemoved(call)
 
+        val disconnectCause = call.details?.disconnectCause
+        val handle = call.details?.handle
+        val handleAccunt = call.details?.accountHandle
         CallManager.markRingEnd(call)
 
-//        restoreRingerMode()
-     //   if (call.isConference()) RecentsQueryLimits.setRefreshState(true) //jinak v recents observer konferenci nezobrazí
+     //   if (call.isConference()) RecentsQueryLimits.setRefreshState(true)
 
         val sCallRemovedId = CallManager.getIdByCall(call) ?: ""
         val isIncoming = call.isIncoming()
         isLastCallOutgoing = call.isOutgoing()
-        val disconnectCause = call.details?.disconnectCause
-        val handle = call.details?.handle
 
         val wasNotAnswered = disconnectCause?.code == DisconnectCause.MISSED
         if (isIncoming && wasNotAnswered) {
+            val region = getCallRegion(handleAccunt)
             val numberX = telNumberOrBlank(handle)
             val number = if (numberX.isBlank()) getString(R.string.unknown_caller)
-                         else numberForRecents(numberX, config.formatPhoneNumbers)
+                         else numberForRecents(numberX, config.formatPhoneNumbers, region)
             val sEmoji = CallManager.getSpamEmojiByCall(call) ?: ""
             val iSim = CallManager.getSimSlotByCall(call)
             val iRingSec = CallManager.getRingSeconds(call)
@@ -455,14 +456,8 @@ class CallService : InCallService(), CallManagerListener {
         v.vibrate(effect)
     }
 
-    @SuppressLint("MissingPermission")
     private fun silenceRingerIfDnd() {
-        if (!isDndActive) return
-        try {
-            applicationContext.telecomManager?.silenceRinger()
-        } catch (_: SecurityException) {
-            // nejsme výchozí telefon
-        }
+        if (isDndActive) applicationContext.muteRingingNow()
     }
 
 }

@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.telecom.Call
+import cz.mts.base.extensions.appLocaleCountry
 import cz.mts.base.extensions.getPhoneNumberTypeText
 import cz.mts.base.helpers.PhoneNumberHelper.areSamePhoneNumber
 import cz.mts.base.helpers.PhoneNumberHelper.numberForRecents
@@ -63,8 +64,7 @@ fun getCallContact(context: Context, call: Call?, sNumberToSearch: String = "", 
 
             val contact = CacheContacts.findContactByPhoneNumber(number)
 
-            val sNumber = if (context.config.formatPhoneNumbers) numberForRecents(number)
-            else number
+            val sNumber = numberForRecents(number, context.config.formatPhoneNumbers, context.appLocaleCountry())
 
             // FIX: lokální proměnné pro sestavení výsledku — zabraňuje race condition
             // při vícenásobném zavolání funkce, kdy by obě vlákna mutovala sdílenou instanci

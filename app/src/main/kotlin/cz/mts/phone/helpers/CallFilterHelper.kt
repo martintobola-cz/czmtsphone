@@ -69,7 +69,7 @@ fun getCallFilterInfo(context: Context, phoneNumber: String, e164phoneNumber: St
  */
 fun reportSpamNumber(
     context: Context,
-    number: String,
+    e164phoneNumber: String,
     subject: String = "Other",      // nebo "Telemarketing"
     robocall: Boolean = false,      // true = robocall
     comment: String = "",
@@ -77,8 +77,8 @@ fun reportSpamNumber(
     consumerState: String = "",     // region/stát, může být prázdné
     callback: (SpamReportResult) -> Unit
 ) {
-    if (number.isBlank()) {
-        callback(SpamReportResult(false, 0, 0, 0, "Number is blank"))
+    if (e164phoneNumber.isBlank()) {
+        callback(SpamReportResult(false, 0, 0, 0, "Not valid e164 format phone number"))
         return
     }
 
@@ -89,11 +89,11 @@ fun reportSpamNumber(
 
     Thread {
         val result = try {
-            if (ReportedNumbers.contains(context, number)) {
+            if (ReportedNumbers.contains(context, e164phoneNumber)) {
                 SpamReportResult(false, 0, 0, 0, "Number was already reported", alreadyReported = true)
             } else {
                 val extras = Bundle().apply {
-                    putString("phone_number", number)
+                    putString("phone_number", e164phoneNumber)
                     putString("subject", subject)
                     putBoolean("robocall", robocall)
                     putString("comment", comment)
@@ -117,7 +117,7 @@ fun reportSpamNumber(
                         error = r.getString("error").orEmpty()
                     )
                     // uložíme jen to, co server opravdu přijal
-                    if (res.ok) ReportedNumbers.add(context, number)
+                    if (res.ok) ReportedNumbers.add(context, e164phoneNumber)
                     res
                 }
             }

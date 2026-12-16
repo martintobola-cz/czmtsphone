@@ -8,7 +8,6 @@ import androidx.lifecycle.lifecycleScope
 import cz.mts.base.dialogs.ExportFileDialog
 import cz.mts.base.extensions.*
 import cz.mts.base.helpers.*
-import cz.mts.base.helpers.DebugFlag.iSaveDebugMode
 import cz.mts.phone.R
 import cz.mts.phone.activities.mtsGlobalAll.showMyAlertDialog
 import cz.mts.phone.databinding.ActivityTransferBinding
@@ -135,11 +134,11 @@ class TransferActivity : SimpleActivity() {
         setupTopAppBar(binding.transferAppbar, NavigationIcon.Arrow)
         updateTextColors(binding.transferHolder)
 
-        // viditelnost řádků závisí na režimu (a na debug módu, ten se může změnit v About)
+        // viditelnost řádků závisí na režimu
         binding.apply {
             transferContactsSimHolder.beVisibleIf(!isExport)                       // na SIM se nezapisuje
             transferAvatarSettingsHolder.beVisibleIf(!isExport)                    // nastavení avatarů jen v importu (v exportu je schované)
-            transferSettingsHolder.beVisibleIf(isExport || iSaveDebugMode == 1)    // import nastavení jen v debug módu
+            transferSettingsHolder.beVisibleIf(isExport || DebugFlag.isDebugMode())    // import nastavení jen v debug módu
         }
     }
 

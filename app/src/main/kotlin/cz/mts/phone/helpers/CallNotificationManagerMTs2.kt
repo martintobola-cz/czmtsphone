@@ -15,7 +15,6 @@ import android.widget.RemoteViews
 import cz.mts.base.extensions.hasPermission
 import cz.mts.base.extensions.setText
 import cz.mts.base.helpers.*
-import cz.mts.base.helpers.DebugFlag.iSaveDebugMode
 import cz.mts.phone.R
 import cz.mts.phone.activities.mtsGlobalAll.fakeAvatar
 import cz.mts.phone.extensions.getStateCompat
@@ -457,7 +456,7 @@ class CallNotificationManagerMTs2(private val context: Context) {
             )
 
             val callContactAvatar = if (isConfenerce) fakeAvatar(context, R.drawable.conferenceavatar)
-                                    else if (iSaveDebugMode == 2) fakeAvatar(context, R.drawable.karlavatar)
+                                    else if (DebugFlag.isEasterEggMode()) fakeAvatar(context, R.drawable.karlavatar)
                                     else if (isUnknown) fakeAvatar(context, R.drawable.anonymousavatar)
                                     else callContactAvatarHelper.getCallContactAvatar(callContact, false) ?: AvatarSource.bitmap(context, AvatarSource.Kind.FAKE) //fakeAvatar(context, R.drawable.fakeavatar)
             setImageViewBitmap(

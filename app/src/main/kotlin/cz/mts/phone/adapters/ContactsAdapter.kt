@@ -5,11 +5,9 @@ import android.content.Intent
 import android.content.pm.ShortcutInfo
 import android.graphics.drawable.Icon
 import android.net.Uri
-import android.provider.ContactsContract.CommonDataKinds
 import android.text.Spannable
 import android.text.SpannableString
 import android.text.style.ForegroundColorSpan
-import android.text.TextUtils
 import android.util.TypedValue
 import android.view.*
 import android.widget.ImageView
@@ -39,16 +37,13 @@ import cz.mts.phone.activities.SimpleActivity
 import cz.mts.phone.activities.mtsGlobalAll
 import cz.mts.phone.dialogs.ContactNotesDialog
 import cz.mts.phone.dialogs.SelectPhoneNumberDialog
-import cz.mts.phone.dialogs.SelectSendTargetDialog
 import cz.mts.phone.extensions.areMultipleSIMsAvailable
 import cz.mts.phone.extensions.shortcutManager
 import cz.mts.phone.extensions.startContactDetailsIntentID
 import cz.mts.phone.helpers.CacheContacts
 import cz.mts.phone.helpers.RecentsQueryLimits
+import cz.mts.phone.helpers.SmsTargetHelper
 import cz.mts.phone.interfaces.RefreshItemsListener
-import cz.mts.phone.models.PhonePickerItem
-import cz.mts.phone.models.PhoneTypeUi
-import cz.mts.phone.models.SendTarget
 import java.util.Collections
 import java.util.concurrent.atomic.AtomicInteger
 import cz.mts.base.extensions.baseConfig as config
@@ -72,7 +67,11 @@ class ContactsAdapter(
     data class NameHighlight(val name: String, val ranges: List<IntRange>)
 
     private var textToHighlight = highlightText
+    var appLocaleCountryISO = activity.appLocaleCountry()
     var fontSize: Float = activity.getTextSize()
+    var iconSizePx: Int = activity.getIconSizePx()
+    var formatPhoneNumbers : Boolean = activity.formatPhoneNumbers()
+
     private var touchHelper: ItemTouchHelper? = null
     private var startReorderDragListener: StartReorderDragListener? = null
     var onDragEndListener: (() -> Unit)? = null
@@ -208,13 +207,11 @@ class ContactsAdapter(
             return
         }
 
-        val formatPhoneNumbers = activity.config.formatPhoneNumbers
-
         val numbers = selectedItems.joinToString("\n\n") { contact ->
             val header = contact.getNameToDisplay()
 
             val phoneLines = contact.phoneNumbers.joinToString("\n") { phone ->
-                val formatted = numberForRecents(phone.value, formatPhoneNumbers)
+                val formatted = numberForRecents(phone.value, formatPhoneNumbers, appLocaleCountryISO)
                 val label = activity.getPhoneNumberTypeText(phone.type, phone.label).lowercase()
                 "$formatted ($label)"
             }
@@ -231,12 +228,13 @@ class ContactsAdapter(
 
         activity.isContactBlocked(contact) { blocked ->
             if (blocked) {
-                val contactUnblocked = activity.unblockContact(contact)
-                activity.toast(if (contactUnblocked) R.string.unblock_contact_success else R.string.unblock_contact_fail)
-                finishActMode()
+                activity.unblockContact(contact) { success ->
+                    activity.toast(if (success) R.string.unblock_contact_success else R.string.unblock_contact_fail)
+                    finishActMode()
+                }
             } else {
-                askConfirmBlock(contact) { contactBlocked ->
-                    activity.toast(if (contactBlocked) R.string.block_contact_success else R.string.block_contact_fail)
+                askConfirmBlock(contact) { success ->
+                    activity.toast(if (success) R.string.block_contact_success else R.string.block_contact_fail)
                     finishActMode()
                 }
             }
@@ -244,12 +242,11 @@ class ContactsAdapter(
     }
 
     private fun askConfirmBlock(contact: Contact, callback: (Boolean) -> Unit) {
-        val baseString = resources.getString(R.string.block_confirmation)
-        val question = baseString.formatWithBold(contact.getNameToDisplay())
+        val question = resources.getString(R.string.block_confirmation)
+            .formatWithBold(contact.getNameToDisplay())
 
         ConfirmationDialog(activity, question) {
-            val contactBlocked = activity.blockContact(contact)
-            callback(contactBlocked)
+            activity.blockContact(contact, callback)
         }
     }
 
@@ -280,112 +277,7 @@ class ContactsAdapter(
 //    }
 
     private fun sendSMSorEmail() {
-        resolveSmsRecipients(
-            contacts = getSelectedItems(),
-            showPicker = { items, onConfirm -> SelectSendTargetDialog(activity, items, onConfirm) },
-            onResolved = { target ->
-                when (target) {
-                    is SendTarget.Numbers ->
-                        activity.launchSendSMSIntent(TextUtils.join(";", target.numbers))
-                    is SendTarget.EmailAddress ->
-                        sendEmail(target.address)
-                }
-            }
-        )
-    }
-
-    private fun sendEmail(email: String) {
-        val intent = Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", email, null))
-        try {
-            activity.startActivity(intent)
-        } catch (e: Exception) {
-            activity.toast(e.message.toString())
-        }
-    }
-
-    private fun emailTypeText(type: Int, label: String): String = when (type) {
-        CommonDataKinds.Email.TYPE_HOME -> activity.getString(cz.mts.base.R.string.home)
-        CommonDataKinds.Email.TYPE_WORK -> activity.getString(cz.mts.base.R.string.work)
-        CommonDataKinds.Email.TYPE_MOBILE -> activity.getString(cz.mts.base.R.string.mobile)
-        CommonDataKinds.Email.TYPE_CUSTOM -> label.ifEmpty { activity.getString(cz.mts.base.R.string.custom) }
-        else -> activity.getString(cz.mts.base.R.string.other)
-    }
-
-
-
-    fun resolveSmsRecipients(
-        contacts: List<Contact>,
-        showPicker: (List<PhonePickerItem>, (SendTarget) -> Unit) -> Unit,
-        onResolved: (SendTarget) -> Unit
-    ) {
-        if (contacts.isEmpty()) return
-
-        // e-maily se nabízejí jen při označeném jednom kontaktu
-        val emails = if (contacts.size == 1) {
-            contacts.first().emails
-                .filter { it.value.isNotBlank() }
-                .distinctBy { it.value.trim().lowercase() }
-        } else {
-            emptyList()
-        }
-
-        if (emails.isEmpty() && contacts.all { it.phoneNumbers.size == 1 }) {
-            val numbers = contacts
-                .mapNotNull { it.phoneNumbers.first().normalizedNumber }
-                .distinct()
-
-            if (numbers.isNotEmpty()) {
-                onResolved(SendTarget.Numbers(numbers))
-            }
-            return
-        }
-
-        val pickerItems = mutableListOf<PhonePickerItem>()
-
-        contacts.forEach { contact ->
-            pickerItems += PhonePickerItem.Header(
-                contactId = contact.id,
-                contactName = contact.getNameToDisplay()
-            )
-
-            val numbers = contact.phoneNumbers
-            var primaryAlreadyUsed = false
-
-            numbers.forEach { phone ->
-                val isSelected = when {
-                    numbers.size == 1 -> true
-                    phone.isPrimary && !primaryAlreadyUsed -> {
-                        primaryAlreadyUsed = true
-                        true
-                    }
-                    else -> false
-                }
-
-                pickerItems += PhonePickerItem.Number(
-                    contactId = contact.id,
-                    contactName = contact.getNameToDisplay(),
-                    phone = phone,
-                    type = PhoneTypeUi(
-                        rawType = phone.type,
-                        label = " - " + activity.getPhoneNumberTypeText(phone.type, phone.label)
-                    ),
-                    isSelected = isSelected
-                )
-            }
-
-            // e-maily jako další možnosti; předvybraný je jen, když kontakt nemá žádné číslo
-            emails.forEach { mail ->
-                pickerItems += PhonePickerItem.Email(
-                    contactId = contact.id,
-                    contactName = contact.getNameToDisplay(),
-                    address = mail.value.trim(),
-                    typeLabel = emailTypeText(mail.type, mail.label),
-                    isSelected = numbers.isEmpty() && emails.size == 1
-                )
-            }
-        }
-
-        showPicker(pickerItems, onResolved)
+        SmsTargetHelper.resolveAndSend(activity, getSelectedItems())
     }
 
     private fun viewContactDetails() {
@@ -401,7 +293,7 @@ class ContactsAdapter(
     private fun viewContactRecentCalls() {
         val contact = getSelectedItems().firstOrNull() ?: return
         val mainActivity = activity as? MainActivity ?: return
-        mainActivity.showContactCallHistory(contact.getNameToDisplay(), contact.photoUri,2)
+        mainActivity.showContactCallHistory(contact.getNameToDisplay(), contact.photoUri,2, null, contact, null)
         //finishActMode()
     }
 
@@ -565,25 +457,19 @@ class ContactsAdapter(
             itemContactFrame.isSelected = selectedKeys.contains(contact.rawId)
 
             itemContactImage.apply {
-                val iconSizePx = when (activity.config.fontSize) {
-                    FONT_SIZE_SMALL ->
-                        resources.getDimensionPixelSize(cz.mts.base.R.dimen.s_small_icon_size)
-                    FONT_SIZE_MEDIUM ->
-                        resources.getDimensionPixelSize(cz.mts.base.R.dimen.l_middle_icon_size)
-                    FONT_SIZE_LARGE ->
-                        resources.getDimensionPixelSize(cz.mts.base.R.dimen.xl_big_icon_size)
-                    FONT_SIZE_EXTRA_LARGE ->
-                        resources.getDimensionPixelSize(cz.mts.base.R.dimen.xxl_extrabig_icon_size)
-                    else ->
-                        resources.getDimensionPixelSize(cz.mts.base.R.dimen.xl_big_icon_size)
+                if (viewType == VIEW_TYPE_GRID) {
+                    layoutParams = layoutParams.apply {
+                        width = ViewGroup.LayoutParams.MATCH_PARENT
+                        height = ViewGroup.LayoutParams.WRAP_CONTENT
+                    }
+                } else {
+                        layoutParams = layoutParams.apply {
+                        width = iconSizePx
+                        height = iconSizePx
+                    }
                 }
 
-                layoutParams = layoutParams.apply {
-                    width = iconSizePx
-                    height = iconSizePx
-                }
                 requestLayout()
-
                 if (profileIconClick != null && viewType != VIEW_TYPE_GRID) {
                     setBackgroundResource(R.drawable.selector_clickable_circle)
 

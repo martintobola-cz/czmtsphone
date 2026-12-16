@@ -51,8 +51,6 @@
 <string name="ring_duration">呼び出し時間 %1$s</string>
 <string name="bold_dialog_buttons">ダイアログのボタンを太字にする</string>
 
-<string name="last_update_info">💙 開発は止まりません！新機能の追加、改善、修正を継続的に行っています。このアプリを気に入っていただけましたら、寄付による開発支援をご検討ください（「アプリについて」をご覧ください）。いただいたご支援は、今後の改善の励みになります。ありがとうございます。</string>
-
 <string name="default_reset">デフォルト</string>
 <string name="reported_spam_numbers">迷惑電話として報告した番号</string>
 <string name="no_reported_spam_numbers">迷惑電話として報告した番号はまだありません。</string>

@@ -13,8 +13,6 @@ import cz.mts.base.dialogs.ChangeDateTimeFormatDialog
 import cz.mts.base.dialogs.RadioGroupDialog
 import cz.mts.base.extensions.*
 import cz.mts.base.helpers.*
-import cz.mts.base.helpers.DebugFlag.iSaveDebugMode
-import cz.mts.base.helpers.FastPhoneNumberFormatter.invalidateRegionCache
 import cz.mts.base.models.RadioItem
 import cz.mts.phone.R
 import cz.mts.phone.databinding.ActivitySettingsBinding
@@ -69,7 +67,6 @@ class SettingsActivity : SimpleActivity() {
         super.onDestroy()
         // Stačí jen zde – onDestroy se volá po onPause, duplicita odstraněna
         SimCache.invalidate()
-        invalidateRegionCache()
         dismissSmsOverlay()
     }
 
@@ -182,7 +179,7 @@ class SettingsActivity : SimpleActivity() {
     private fun setupCustomizeColors() {
         binding.settingsColorCustomizationHolder.setOnClickListener {
             config.easterEggMode = false
-            if (iSaveDebugMode == 2) iSaveDebugMode = 0
+            if (DebugFlag.isEasterEggMode()) DebugFlag.iSaveDebugMode = 0
             startCustomizationActivity()
         }
     }

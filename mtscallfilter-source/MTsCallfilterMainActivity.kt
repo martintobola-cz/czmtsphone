@@ -4,6 +4,8 @@ import android.app.Activity
 import java.util.Locale
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -24,13 +26,64 @@ import android.text.InputType
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 
 
 private const val PRIVACY_URL = "https://github.com/martintobola-cz/czmtsphone/blob/main/PRIVACY-callfilter.md"
 
+// ---- Barvy (snadná úprava na jednom místě) ----
+private val COLOR_PRIMARY = 0xFFF57C00.toInt()          // hlavní barva
+private val COLOR_BACKGROUND_DAY = 0xFFFFFFFF.toInt()   // pozadí – denní režim
+private val COLOR_BACKGROUND_NIGHT = 0xFF000000.toInt() // pozadí – noční režim
+private val COLOR_TEXT_DAY = 0xFF000000.toInt()         // text – denní režim
+private val COLOR_TEXT_NIGHT = 0xFFFFFFFF.toInt()       // text – noční režim
+private val COLOR_LINK = COLOR_PRIMARY                  // klikací odkazy (oba režimy)
+private val COLOR_BUTTON_BACKGROUND = COLOR_PRIMARY     // pozadí tlačítek (oba režimy)
+private val COLOR_BUTTON_TEXT = 0xFFFFFFFF.toInt()      // text na tlačítkách (vždy)
+private val COLOR_CHECKBOX = COLOR_PRIMARY              // zaškrtávátko
+private val COLOR_CONSENT_TEXT = COLOR_PRIMARY          // text souhlasu nad tlačítkem
+private val COLOR_BOTTOM_BACKGROUND = 0xFF212121.toInt() // spodní sekce + systémová navigace (oba režimy)
+
 class MTsCallfilterMainActivity : Activity() {
+
+    // Nenull, dokud je místo informačního textu zobrazen výsledek testu
+    private var infoRestorer: (() -> Unit)? = null
+    // OnBackInvokedCallback (API 33+), registrovaný jen když je zobrazen výsledek testu
+    private var backCallback: Any? = null
+
+    /** Zavolat při zobrazení výsledku testu: tlačítko Zpět pak vrátí informační text. */
+    private fun onResultShown(restore: () -> Unit) {
+        infoRestorer = restore
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backCallback == null) {
+            val cb = OnBackInvokedCallback { restoreInfoText() }
+            backCallback = cb
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb
+            )
+        }
+    }
+
+    private fun restoreInfoText() {
+        val restore = infoRestorer ?: return
+        infoRestorer = null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            (backCallback as? OnBackInvokedCallback)?.let {
+                onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it)
+            }
+            backCallback = null
+        }
+        restore()
+    }
+
+    // Pro Android < 13 (a jako pojistka); na 13+ se používá OnBackInvokedCallback
+    @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
+    override fun onBackPressed() {
+        if (infoRestorer != null) restoreInfoText() else super.onBackPressed()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,7 +91,13 @@ class MTsCallfilterMainActivity : Activity() {
 
         val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
         val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
-        val yellow = 0xFFF1DE78.toInt()
+
+        // Detekce nočního režimu
+        val isNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+        val colorBackground = if (isNight) COLOR_BACKGROUND_NIGHT else COLOR_BACKGROUND_DAY
+        val colorText = if (isNight) COLOR_TEXT_NIGHT else COLOR_TEXT_DAY
+        val colorHint = (colorText and 0x00FFFFFF) or 0x80000000.toInt() // text s 50% průhledností
 
         fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
@@ -46,6 +105,12 @@ class MTsCallfilterMainActivity : Activity() {
             minHeight = dp(48)
             gravity = Gravity.CENTER_VERTICAL
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            setTextColor(colorText)
+            setLinkTextColor(COLOR_LINK)
+        }
+
+        fun checkBox() = CheckBox(this).apply {
+            buttonTintList = ColorStateList.valueOf(COLOR_CHECKBOX)
         }
 
         fun row(tvStatus: TextView, cb: CheckBox?) = LinearLayout(this).apply {
@@ -55,21 +120,34 @@ class MTsCallfilterMainActivity : Activity() {
             if (cb != null) addView(cb, LinearLayout.LayoutParams(WRAP, WRAP))
         }
 
-        val etInput = EditText(this)
-        val btnVerify = Button(this)
+        val etInput = EditText(this).apply {
+            setTextColor(colorText)
+            setHintTextColor(colorHint)
+        }
+        val btnVerify = Button(this).apply {
+            setTextColor(COLOR_BUTTON_TEXT)
+            setBackgroundColor(COLOR_BUTTON_BACKGROUND)
+            // Výchozí výška tlačítka je 48dp, zde 3/4 = 36dp
+            minHeight = dp(32)
+            minimumHeight = dp(32)
+        }
 
         val tvPhoneStatus = status()
         val tvCallfilterStatus = status()
         val tvMuzutozvednoutStatus = status()
         val tvPhoneBlockStatus = status()
-        val cbCallfilter = CheckBox(this)
-        val cbMuzutozvednout = CheckBox(this)
-        val cbPhoneBlock = CheckBox(this)
+        val cbCallfilter = checkBox()
+        val cbMuzutozvednout = checkBox()
+        val cbPhoneBlock = checkBox()
 
-        val tvPhoneBlockInfo = TextView(this)
+        val tvPhoneBlockInfo = TextView(this).apply {
+            setTextColor(colorText)
+        }
         val etPhoneBlockToken = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+            setTextColor(colorText)
+            setHintTextColor(colorHint)
         }
         val phoneBlockTokenContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -82,18 +160,20 @@ class MTsCallfilterMainActivity : Activity() {
             setPadding(dp(16), dp(16), dp(16), dp(16))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
             setLineSpacing(0f, 1.4f)
+            setTextColor(colorText)
+            setLinkTextColor(COLOR_LINK)
         }
 
-        val cbConsent = CheckBox(this).apply {
+        val cbConsent = checkBox().apply {
             minHeight = dp(48)
             setPaddingRelative(paddingStart, paddingTop, dp(16), paddingBottom)
-            setTextColor(yellow)
+            setTextColor(COLOR_CONSENT_TEXT)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
         }
 
         val btn = Button(this).apply {
-            setTextColor(0xFF000000.toInt())
-            setBackgroundColor(yellow)
+            setTextColor(COLOR_BUTTON_TEXT)
+            setBackgroundColor(COLOR_BUTTON_BACKGROUND)
             setTypeface(typeface, Typeface.BOLD)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
             setPadding(dp(16), dp(16), dp(16), dp(16))
@@ -102,6 +182,7 @@ class MTsCallfilterMainActivity : Activity() {
         // Horní řádek: EditText + tlačítko Test
         val topRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(16), dp(16), dp(16), dp(16))
             addView(etInput, LinearLayout.LayoutParams(0, WRAP, 1f))
             addView(btnVerify, LinearLayout.LayoutParams(WRAP, WRAP).apply {
@@ -133,10 +214,10 @@ class MTsCallfilterMainActivity : Activity() {
             addView(content, ViewGroup.LayoutParams(MATCH, WRAP))
         }
 
-        val root = LinearLayout(this).apply {
+        // Spodní sekce: souhlas + tlačítko uložit (tmavé pozadí, sahá i pod navigační lištu)
+        val bottomSection = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            fitsSystemWindows = true
-            addView(scroll, LinearLayout.LayoutParams(MATCH, 0, 1f))
+            setBackgroundColor(COLOR_BOTTOM_BACKGROUND)
             addView(cbConsent, LinearLayout.LayoutParams(MATCH, WRAP).apply {
                 marginStart = dp(16)
             })
@@ -145,7 +226,50 @@ class MTsCallfilterMainActivity : Activity() {
             })
         }
 
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(colorBackground)
+            addView(scroll, LinearLayout.LayoutParams(MATCH, 0, 1f))
+            addView(bottomSection, LinearLayout.LayoutParams(MATCH, WRAP))
+        }
+
+        // Systémové lišty a klávesnice: nahoře a po stranách odsazení obsahu,
+        // dole odsazení uvnitř spodní sekce (její pozadí tak zasahuje pod navigační lištu)
+        root.setOnApplyWindowInsetsListener { _, insets ->
+            val left: Int
+            val top: Int
+            val right: Int
+            val bottom: Int
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val bars = insets.getInsets(
+                    WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
+                )
+                val ime = insets.getInsets(WindowInsets.Type.ime())
+                left = bars.left
+                top = bars.top
+                right = bars.right
+                bottom = maxOf(bars.bottom, ime.bottom)
+            } else {
+                @Suppress("DEPRECATION")
+                left = insets.systemWindowInsetLeft
+                @Suppress("DEPRECATION")
+                top = insets.systemWindowInsetTop
+                @Suppress("DEPRECATION")
+                right = insets.systemWindowInsetRight
+                @Suppress("DEPRECATION")
+                bottom = insets.systemWindowInsetBottom
+            }
+            scroll.setPadding(left, top, right, 0)
+            bottomSection.setPadding(left, 0, right, bottom)
+            insets
+        }
+
         setContentView(root)
+
+        // Navigační lišta ve stejné barvě jako spodní sekce (od Androidu 15 se použije průhledná
+        // lišta a o barvu se stará pozadí spodní sekce)
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = COLOR_BOTTOM_BACKGROUND
 
         btn.text = "OK"
         btnVerify.setText("Test")
@@ -244,6 +368,12 @@ class MTsCallfilterMainActivity : Activity() {
         tv.text = spannable
         tv.movementMethod = LinkMovementMethod.getInstance()
 
+        // Návrat informačního textu (po stisku Zpět při zobrazeném výsledku testu)
+        val showInfoText = {
+            tv.text = spannable
+            scroll.scrollTo(0, 0)
+        }
+
         // ---- Test (používá už ULOŽENÉ nastavení, viz CallFilterProvider) ----
 
         btnVerify.setOnClickListener {
@@ -276,6 +406,7 @@ class MTsCallfilterMainActivity : Activity() {
 
             tv.text = if (bCzech) ("Testuji...  " + number)
             else ("Testing...  " + number)
+            onResultShown(showInfoText)
             Thread {
                 val uri = Uri.parse("content://cz.mts.callfilter")
                 val extras = Bundle().apply {
@@ -285,7 +416,8 @@ class MTsCallfilterMainActivity : Activity() {
                 val result = contentResolver.call(uri, "lookup_number", null, extras)
 
                 runOnUiThread {
-                    if (result != null) {
+                    // Pokud uživatel mezitím stiskl Zpět (infoRestorer == null), výsledek nepřepisuj
+                    if (result != null && infoRestorer != null) {
                         var sResult = result.toString().replaceFirst("Bundle[{", "")
                         sResult = sResult.replace(", ", "\n")
                         sResult = sResult.replace("}]", "")
@@ -366,7 +498,7 @@ class MTsCallfilterMainActivity : Activity() {
             }
             override fun updateDrawState(ds: TextPaint) {
                 super.updateDrawState(ds)
-                ds.color = ds.linkColor
+                ds.color = COLOR_LINK
                 ds.isUnderlineText = true
             }
         }, start, start + word.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)

@@ -31,18 +31,22 @@ class AppUpdateNotificationManager(private val context: Context) {
 
     enum class ClickAction {
         OPEN_APP,
+        OPEN_TIP,
         OPEN_APP_NEWS,
         OPEN_APP_MISSED_PERM,
         OPEN_STORE_PHONE,
         OPEN_STORE_CALLFILTER,
-        OPEN_MY_WEB
+        OPEN_GITHUB_CALLFILTER,
+        OPEN_MY_WEB_NEWS,
+        OPEN_MY_WEB_GITHUB
 
     }
 
     private val notificationManager = context.notificationManager
 
     fun showSpecialNotification(
-        clickAction: ClickAction = ClickAction.OPEN_APP
+        clickAction: ClickAction = ClickAction.OPEN_APP,
+        iType: Int = 0
     ) {
         if (isTiramisuPlus() &&
             !context.hasPermission(PERMISSION_POST_NOTIFICATIONS)
@@ -53,8 +57,12 @@ class AppUpdateNotificationManager(private val context: Context) {
         val contentIntent = createContentIntent(clickAction)
 
         val title   =  if (clickAction == ClickAction.OPEN_APP_MISSED_PERM) {context.getString(R.string.permission_required)}
-                       else {context.getString(R.string.update_done) + context.appVersionName}
+                       else if (iType == 0) {context.getString(R.string.update_done) + context.appVersionName}
+                       else {context.getString(R.string.show_tip_title)}
+
         val message = if (clickAction == ClickAction.OPEN_APP_MISSED_PERM) {"cz.mts.phone: " + context.getString(R.string.not_permissions_info)}
+                      else if (iType == 1) {"cz.mts.phone: " + context.getString(R.string.show_tip1)}
+                      else if (iType == 2) {"cz.mts.phone: " + context.getString(R.string.show_tip2)}
                       else {"cz.mts.phone: " + context.getString(R.string.last_update_info)}
 
         val notification = Notification.Builder(context, CHANNEL_ID)
@@ -103,7 +111,7 @@ class AppUpdateNotificationManager(private val context: Context) {
         return PendingIntent.getBroadcast(context, DISMISS_CODE, intent, pendingIntentFlags)
     }
 
-    private fun createContentIntent(clickAction: ClickAction): PendingIntent {
+    private fun createContentIntent(clickAction: ClickAction): PendingIntent? {
 
         return when (clickAction) {
             ClickAction.OPEN_APP -> {
@@ -137,13 +145,26 @@ class AppUpdateNotificationManager(private val context: Context) {
                 val resolvedIntent = PlayStoreIntentHelper.createOpenStoreIntent(context, "cz.mts.callfilter")
                 PendingIntent.getActivity(context, OPEN_STORE_PENDING_CODE, resolvedIntent, pendingIntentFlags)
             }
-            ClickAction.OPEN_MY_WEB -> {
-                //val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://mts.speccy.cz/mtsphone-news.htm#v" + context.appVersionCode.toInt().toString())).apply {
-                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/martintobola-cz/czmtsphone#donate")).apply {
+            ClickAction.OPEN_GITHUB_CALLFILTER -> {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/martintobola-cz/czmtsphone/issues/11")).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 PendingIntent.getActivity(context, OPEN_WEB_PENDING_CODE, intent, pendingIntentFlags)
             }
+            ClickAction.OPEN_MY_WEB_NEWS -> {
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://mts.speccy.cz/mtsphone-news.htm#v" + context.appVersionCode.toInt().toString())).apply {
+                //val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/martintobola-cz/czmtsphone#donate")).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                PendingIntent.getActivity(context, OPEN_WEB_PENDING_CODE, intent, pendingIntentFlags)
+            }
+            ClickAction.OPEN_MY_WEB_GITHUB -> {
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/martintobola-cz/czmtsphone")).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                PendingIntent.getActivity(context, OPEN_WEB_PENDING_CODE, intent, pendingIntentFlags)
+            }
+            ClickAction.OPEN_TIP -> null
         }
     }
 }

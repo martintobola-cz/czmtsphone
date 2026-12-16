@@ -5,6 +5,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import cz.mts.base.extensions.appLocaleCountry
 import cz.mts.base.extensions.getDialogButtonColor
 import cz.mts.base.extensions.getProperBackgroundColor
 import cz.mts.base.extensions.getProperTextColor
@@ -86,7 +87,7 @@ class SelectNumbersAdapter(
             }
 
             is PhonePickerItem.Number -> {
-                (holder as NumberViewHolder).bind(item, textColor, accentColor, backgroundColor, format)
+                (holder as NumberViewHolder).bind(item, textColor, accentColor, backgroundColor, format, context.appLocaleCountry())
             }
 
             is PhonePickerItem.Email -> {
@@ -118,11 +119,12 @@ class SelectNumbersAdapter(
             textColor: Int,
             accentColor: Int,
             backgroundColor: Int,
-            format: Boolean
+            format: Boolean,
+            region: String
         ) {
 
             phoneType.text = item.type.label
-            phoneNumber.text = numberForRecents(item.phone.value, format)
+            phoneNumber.text = numberForRecents(item.phone.value, format, region)
             phoneType.setTextColor(textColor)
             phoneNumber.setTextColor(textColor)
             checkBox.setColors(textColor, accentColor, backgroundColor)

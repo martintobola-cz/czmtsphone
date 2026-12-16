@@ -4,12 +4,16 @@ import android.app.role.RoleManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.graphics.Typeface
+import android.net.Uri
 import android.os.Bundle
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.StyleSpan
 import cz.mts.base.activities.BaseSimpleActivity
 import cz.mts.base.dialogs.ConfirmationDialog
 import cz.mts.base.extensions.*
 import cz.mts.base.helpers.*
-import cz.mts.base.helpers.DebugFlag.iSaveDebugMode
 import cz.mts.base.models.BlockedNumber
 import cz.mts.phone.R
 import cz.mts.phone.activities.mtsGlobalAll.showMyAlertDialog
@@ -18,10 +22,6 @@ import cz.mts.phone.databinding.ActivityManageBlockedNumbersBinding
 import cz.mts.phone.dialogs.AddOrEditBlockedNumberDialog
 import cz.mts.phone.dialogs.ReportedNumbersDialog
 import cz.mts.phone.helpers.BlockedNumbersImportExportHelper
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.StyleSpan
-import android.graphics.Typeface
 
 class ManageBlockedNumbersActivity : BaseSimpleActivity() {
 
@@ -184,7 +184,7 @@ class ManageBlockedNumbersActivity : BaseSimpleActivity() {
                     getTextColor = { config.popupMenuTextColor },
                     getBackgroundColor = { config.popupMenuBackgroundColor },
                     isColoringEnabled = { colorizerEnabled },
-                    isDebugEnabled = { iSaveDebugMode == 1 }
+                    isDebugEnabled = { DebugFlag.isDebugMode() }
                 )
             }
 
@@ -247,10 +247,10 @@ class ManageBlockedNumbersActivity : BaseSimpleActivity() {
                 if (isChecked && !isCheckSpamAppInstalled()) {
                     try {
                         startActivity(
-                            PlayStoreIntentHelper.createOpenStoreIntent(this@ManageBlockedNumbersActivity, "callfilter.app")
+                            Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/martintobola-cz/czmtsphone/issues/11"))
                         )
                     } catch (_: ActivityNotFoundException) {
-                        // Uživatel nemá Obchod Play – tiché ignorování
+                        // Zařízení nemá žádný prohlížeč – tiché ignorování
                     }
                     // appka pořád není nainstalovaná -> switch se nesmí "zaseknout" na ON
                     manageBlockedNumbersCheckSpamSwitch.isChecked = false
@@ -275,31 +275,35 @@ class ManageBlockedNumbersActivity : BaseSimpleActivity() {
     }
 
     private fun openAddBlockedNumberDialog(blockedNumber: BlockedNumber?) {
-
         AddOrEditBlockedNumberDialog(
             activity = this,
             blockedNumber = blockedNumber,
             onDelete = { numberToDelete ->
                 ConfirmationDialog(this, getString(R.string.remove_confirmation)) {
                     ensureBackgroundThread {
-                        deleteBlockedNumber(numberToDelete)
-                        runOnUiThread { updateBlockedNumbers() }
+                        // mazat uložený text, ne případně přepsaný obsah pole
+                        val success = deleteBlockedNumber(numberToDelete)
+                        runOnUiThread {
+                            if (!success) toast(R.string.unblock_number_fail)
+                            updateBlockedNumbers()
+                        }
                     }
                 }
             },
-            onSave = { newNumber ->
-                ensureBackgroundThread {
-                    // při editaci na jiné číslo nejdřív smažeme staré - BlockedNumbers content
-                    // provider nemá update, jen insert/delete (viz cz.mts.base.extensions)
-                    val oldNumber = blockedNumber?.number
-                    if (oldNumber != null && oldNumber != newNumber) {
-                        deleteBlockedNumber(oldNumber)
-                    }
-                    addBlockedNumber(newNumber)
-                    runOnUiThread { updateBlockedNumbers(false) }
-                }
-            }
+            onSave = { newNumber -> saveBlockedNumber(blockedNumber?.number, newNumber) }
         )
+    }
+
+    private fun saveBlockedNumber(oldNumber: String?, value: String) {
+        if (value == oldNumber) return
+
+        ensureBackgroundThread {
+            // nejdřív přidat, staré smazat jen po úspěchu (provider nemá update)
+            if (addBlockedNumber(value) && oldNumber != null) {
+                if (!deleteBlockedNumber(oldNumber)) toast(R.string.unblock_number_fail)
+            }
+            runOnUiThread { updateBlockedNumbers(false) }
+        }
     }
 
     private fun openFilterBlockedNumbersDialog() {

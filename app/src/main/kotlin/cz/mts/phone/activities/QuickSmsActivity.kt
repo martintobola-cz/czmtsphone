@@ -17,14 +17,7 @@ import androidx.lifecycle.lifecycleScope
 import cz.mts.phone.R
 import cz.mts.phone.dialogs.QuickSmsDialog
 import cz.mts.phone.helpers.SmsHistoryManager
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.TimeoutCancellationException
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.*
 import java.util.UUID
 import kotlin.coroutines.cancellation.CancellationException
 

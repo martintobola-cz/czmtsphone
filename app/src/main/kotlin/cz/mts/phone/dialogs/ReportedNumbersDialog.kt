@@ -40,7 +40,8 @@ class ReportedNumbersDialog(private val activity: BaseSimpleActivity) {
         binding.reportedNumbersList.adapter = ReportedNumbersAdapter(
             items = numbers,
             textColor = activity.getProperTextColor(),
-            format = activity.config.formatPhoneNumbers
+            format = activity.config.formatPhoneNumbers,
+            region = activity.appLocaleCountry()
         )
 
         val builder = activity.getAlertDialogBuilder()
@@ -48,7 +49,7 @@ class ReportedNumbersDialog(private val activity: BaseSimpleActivity) {
 
         if (numbers.isNotEmpty()) {
             builder.setNeutralButton(R.string.copy) { _, _ ->
-                activity.copyToClipboard(numbers.joinToString("\n") { numberForRecents(it, activity.config.formatPhoneNumbers) }, true)
+                activity.copyToClipboard(numbers.joinToString("\n") { numberForRecents(it, false, activity.appLocaleCountry()) }, true)
             }
         }
 
@@ -58,7 +59,8 @@ class ReportedNumbersDialog(private val activity: BaseSimpleActivity) {
     private class ReportedNumbersAdapter(
         private val items: List<String>,
         private val textColor: Int,
-        private val format: Boolean
+        private val format: Boolean,
+        private val region: String
     ) : RecyclerView.Adapter<ReportedNumbersAdapter.ViewHolder>() {
 
         class ViewHolder(val text: TextView) : RecyclerView.ViewHolder(text)
@@ -69,7 +71,7 @@ class ReportedNumbersDialog(private val activity: BaseSimpleActivity) {
         }
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            holder.text.text = numberForRecents(items[position], format)
+            holder.text.text = numberForRecents(items[position], false, region)
             holder.text.setTextColor(textColor)
         }
 

@@ -3,10 +3,12 @@ package cz.mts.base.extensions
 import android.annotation.TargetApi
 import android.content.Context
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import cz.mts.base.R
 import cz.mts.base.databases.ContactsDatabase
 import cz.mts.base.helpers.*
-import cz.mts.base.helpers.PhoneNumberHelper.normalizeNumberE164
+import cz.mts.base.helpers.PhoneNumberHelper.toE164OrNull
 import cz.mts.base.interfaces.ContactsDao
 import cz.mts.base.interfaces.GroupsDao
 import cz.mts.base.models.contacts.Contact
@@ -47,36 +49,38 @@ fun Context.getAllContactSources(): ArrayList<ContactSource> {
 fun Context.getPrivateContactSource() = ContactSource(MTS_PHONE, MTS_PHONE, getString(R.string.phone_storage_hidden))
 
 fun Context.isContactBlocked(contact: Contact, callback: (Boolean) -> Unit) {
-    val phoneNumbers = contact.phoneNumbers.map { normalizeNumberE164(it.value, null, false) }
+    val region = appLocaleCountry()
+    // nepřevoditelná čísla blokovat nejdou, do vyhodnocení se nepočítají
+    val numbers = contact.phoneNumbers.mapNotNull { toE164OrNull(it.value, region, region) }
     getBlockedNumbersWithContact { blockedNumbersWithContact ->
-        val blockedNumbers = blockedNumbersWithContact.map { it.number }
-        val allNumbersBlocked = phoneNumbers.all { it in blockedNumbers }
-        callback(allNumbersBlocked)
+        val blocked = blockedNumbersWithContact
+            .map { toE164OrNull(it.number, region, region) ?: it.number }
+            .toHashSet()
+        callback(numbers.isNotEmpty() && numbers.all { it in blocked })
     }
 }
 
 @TargetApi(Build.VERSION_CODES.N)
-fun Context.blockContact(contact: Contact): Boolean {
-    var contactBlocked = true
-    ensureBackgroundThread {
-        contact.phoneNumbers.forEach {
-            val numberBlocked = addBlockedNumber(it.value)
-            contactBlocked = contactBlocked && numberBlocked
-        }
-    }
-
-    return contactBlocked
-}
+fun Context.blockContact(contact: Contact, callback: (Boolean) -> Unit) =
+    applyContactBlocking(contact, { addBlockedNumber(it) }, callback)
 
 @TargetApi(Build.VERSION_CODES.N)
-fun Context.unblockContact(contact: Contact): Boolean {
-    var contactUnblocked = true
-    ensureBackgroundThread {
-        contact.phoneNumbers.forEach {
-            val numberUnblocked = deleteBlockedNumber(it.value)
-            contactUnblocked = contactUnblocked && numberUnblocked
-        }
-    }
+fun Context.unblockContact(contact: Contact, callback: (Boolean) -> Unit) =
+    applyContactBlocking(contact, { deleteBlockedNumber(it) }, callback)
 
-    return contactUnblocked
+private fun Context.applyContactBlocking(
+    contact: Contact,
+    action: (String) -> Boolean,
+    callback: (Boolean) -> Unit
+) {
+    ensureBackgroundThread {
+        val region = appLocaleCountry()
+        val converted = contact.phoneNumbers.map { toE164OrNull(it.value, region, region) }
+        var success = converted.isNotEmpty() && converted.none { it == null }
+        // distinct: stejné číslo bývá v kontaktu víckrát (různé zápisy)
+        converted.filterNotNull().distinct().forEach { number ->
+            if (!action(number)) success = false
+        }
+        Handler(Looper.getMainLooper()).post { callback(success) }
+    }
 }

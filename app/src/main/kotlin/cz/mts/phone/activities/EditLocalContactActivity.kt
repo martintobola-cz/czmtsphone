@@ -48,7 +48,6 @@ import cz.mts.phone.helpers.AvatarSource
 import cz.mts.phone.helpers.CacheContacts
 import java.util.Calendar
 import java.util.LinkedList
-import java.util.Locale
 import kotlin.text.toInt
 
 /**
@@ -994,7 +993,7 @@ class EditLocalContactActivity : SimpleActivity() {
             if (lineStreet.isNotEmpty()) lines += lineStreet
             if (lineLocality.isNotEmpty()) lines += lineLocality
             if (region.isNotEmpty()) lines += region
-            if (country.isNotEmpty()) lines += country.uppercase(Locale.getDefault())
+            if (country.isNotEmpty()) lines += country
             val fullAddress = lines.joinToString("\n")
 
             if (fullAddress.isNotEmpty()) {

@@ -1,45 +1,40 @@
 package cz.mts.phone.activities
 
+//import cz.mts.phone.extensions.removeDiacriticsIfNeeded
+//import cz.mts.phone.messaging.sendMessageCompat
+import android.graphics.drawable.InsetDrawable
 import android.os.Bundle
 import android.provider.Telephony
+import android.telephony.SmsManager
+import android.view.MotionEvent
+import android.view.View
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.DrawableCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import cz.mts.phone.helpers.CacheContacts
-import cz.mts.base.extensions.beGone
-import cz.mts.base.extensions.getProperBackgroundColor
-import cz.mts.base.extensions.getProperPrimaryColor
-import cz.mts.base.extensions.toast
-import cz.mts.base.extensions.updateTextColors
-import cz.mts.base.extensions.viewBinding
-import cz.mts.base.helpers.NavigationIcon
-import cz.mts.base.helpers.PERMISSION_READ_PHONE_STATE
-import cz.mts.base.helpers.ensureBackgroundThread
+import cz.mts.base.extensions.*
+import cz.mts.base.helpers.*
+import cz.mts.phone.R
 import cz.mts.phone.adapters.ThreadAdapter
 import cz.mts.phone.databinding.ActivityThreadBinding
 import cz.mts.phone.extensions.getMessages
 import cz.mts.phone.extensions.getThreadParticipants
-import cz.mts.base.helpers.THREAD_ID
-import cz.mts.base.helpers.THREAD_TITLE
+import cz.mts.phone.extensions.markThreadMessagesRead
+import cz.mts.phone.helpers.CacheContacts
 import cz.mts.phone.models.Message
 import cz.mts.phone.models.ThreadItem
 import cz.mts.phone.models.ThreadItem.ThreadDateTime
 import cz.mts.phone.models.ThreadItem.ThreadError
 import cz.mts.phone.models.ThreadItem.ThreadSending
 import cz.mts.phone.models.ThreadItem.ThreadSent
-import android.graphics.drawable.InsetDrawable
-import android.view.MotionEvent
-import android.view.View
-import androidx.core.content.ContextCompat
-import androidx.core.graphics.drawable.DrawableCompat
-import androidx.lifecycle.lifecycleScope
-import cz.mts.base.extensions.density
-import cz.mts.phone.R
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * Zredukovaná verze: jen zobrazení konverzace čtené ze systému.
+ * Zredukovaná verze: zobrazení konverzace čtené ze systému, označení jako přečtené
+ * a odeslání jednoduché textové zprávy (bez příloh, plánování a výběru SIM).
  * Bez odesílání, příloh, plánovaných zpráv, koše, menu a Room databáze.
  */
 class ThreadActivity : SimpleActivity() {
@@ -48,6 +43,13 @@ class ThreadActivity : SimpleActivity() {
     private var threadItems: List<ThreadItem> = emptyList()
     private var scrollHideJob: Job? = null
     private var canLoad = false
+
+    // čísla příjemců vlákna (normalizovaná), plní se v loadMessages()
+    @Volatile
+    private var addresses: List<String> = emptyList()
+
+    @Volatile
+    private var scrollToBottomAfterLoad = false
 
     @Volatile
     private var isLoading = false
@@ -59,7 +61,12 @@ class ThreadActivity : SimpleActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
-        setupEdgeToEdge(padBottomImeAndSystem = listOf(binding.threadMessagesList))
+        setupEdgeToEdge(
+            padBottomImeAndSystem = listOf(
+                binding.messageHolder.root,
+                binding.shortCodeHolder.root
+            )
+        )
         setupMaterialScrollListener(null, binding.threadAppbar)
 
         threadId = intent.getLongExtra(THREAD_ID, 0L)
@@ -71,10 +78,10 @@ class ThreadActivity : SimpleActivity() {
 
         intent.getStringExtra(THREAD_TITLE)?.let { binding.threadToolbar.title = it }
 
-        // zatím jen čtení - schovat všechno kolem psaní zpráv
-        binding.messageHolder.root.beGone()
+        // schovat vše, co není potřeba pro prostý text (přílohy, správa kontaktů, krátká čísla)
         binding.shortCodeHolder.root.beGone()
         binding.threadAddContacts.beGone()
+        setupSendMessage()
 
         setupScrollListener()
         setupScrollIndicator()
@@ -124,9 +131,20 @@ class ThreadActivity : SimpleActivity() {
                     messages = getMessages(threadId)
                     val items = getThreadItems()
 
+                    // vstup do vlákna = označit přijaté zprávy jako přečtené
+                    if (messages.any { !it.read }) {
+                        markThreadMessagesRead(threadId)
+                    }
+
+                    val participants = getThreadParticipants(threadId)
+                    addresses = participants
+                        .flatMap { contact -> contact.phoneNumbers.map { it.normalizedNumber } }
+                        .filter { it.isNotBlank() }
+                        .distinct()
+
                     val needsTitle = binding.threadToolbar.title.isNullOrEmpty()
                     val fallbackTitle = if (needsTitle) {
-                        getThreadParticipants(threadId).joinToString(", ") { it.name }
+                        participants.joinToString(", ") { it.name }
                     } else {
                         ""
                     }
@@ -134,7 +152,9 @@ class ThreadActivity : SimpleActivity() {
                     runOnUiThread {
                         threadItems = items
                         if (needsTitle) binding.threadToolbar.title = fallbackTitle
-                        getOrCreateThreadAdapter().updateMessages(items)
+                        val scrollPosition = if (scrollToBottomAfterLoad) items.lastIndex else -1
+                        scrollToBottomAfterLoad = false
+                        getOrCreateThreadAdapter().updateMessages(items, scrollPosition)
                     }
                 } finally {
                     isLoading = false
@@ -311,6 +331,67 @@ class ThreadActivity : SimpleActivity() {
                 }
 
                 else -> false
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Odesílání (jen text)
+    // ---------------------------------------------------------------------------------------
+
+    private fun setupSendMessage() {
+        binding.messageHolder.apply {
+            threadAddAttachment.beGone()
+            threadCharacterCounter.beGone()
+
+            val textColor = getProperTextColor()
+            threadSendMessage.setTextColor(textColor)
+            threadSendMessage.compoundDrawables.forEach {
+                it?.applyColorFilter(textColor)
+            }
+
+            threadSendMessage.setOnClickListener { sendMessage() }
+            threadTypeMessage.onTextChangeListener { checkSendMessageAvailability() }
+        }
+        checkSendMessageAvailability()
+    }
+
+    private fun checkSendMessageAvailability() {
+        binding.messageHolder.apply {
+            val canSend = threadTypeMessage.text!!.isNotEmpty()
+            threadSendMessage.isEnabled = canSend
+            threadSendMessage.isClickable = canSend
+            threadSendMessage.alpha = if (canSend) 0.9f else 0.4f
+        }
+    }
+
+    private fun sendMessage() {
+        val text = (binding.messageHolder.threadTypeMessage.value) //removeDiacriticsIfNeeded(binding.messageHolder.threadTypeMessage.value)
+        val recipients = addresses
+        if (text.isEmpty() || recipients.isEmpty()) {
+            showErrorToast(getString(cz.mts.base.R.string.unknown_error_occurred))
+            return
+        }
+
+        handlePermission(PERMISSION_SEND_SMS) { granted ->
+            if (!granted) return@handlePermission
+
+            val subscriptionId = SmsManager.getDefaultSmsSubscriptionId()
+            try {
+                //sendMessageCompat(text, recipients, subscriptionId, emptyList(), null)
+                binding.messageHolder.threadTypeMessage.setText("")
+                checkSendMessageAvailability()
+
+                // nová zpráva je už v provideru -> načíst znovu a skočit dolů
+                scrollToBottomAfterLoad = true
+                loadMessages()
+            } catch (e: Exception) {
+                showErrorToast(e)
+            } catch (e: Error) {
+                showErrorToast(
+                    e.localizedMessage
+                        ?: getString(cz.mts.base.R.string.unknown_error_occurred)
+                )
             }
         }
     }

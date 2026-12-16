@@ -234,6 +234,35 @@
                     android:text="@string/disable_third_dialog_button" />
 
             </RelativeLayout>
+            <RelativeLayout
+                android:id="@+id/search_contacts_while_dialing_holder"
+                style="@style/SettingsHolderSwitchStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <cz.mts.base.views.MyMaterialSwitch
+                    android:id="@+id/search_contacts_while_dialing"
+                    style="@style/SettingsSwitchStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/search_contacts_while_dialing" />
+
+            </RelativeLayout>
+
+<RelativeLayout
+    android:id="@+id/mute_ringtone_on_background_holder"
+    style="@style/SettingsHolderSwitchStyle"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <cz.mts.base.views.MyMaterialSwitch
+        android:id="@+id/mute_ringtone_on_background"
+        style="@style/SettingsSwitchStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/mute_ringtone_on_background" />
+
+</RelativeLayout>
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

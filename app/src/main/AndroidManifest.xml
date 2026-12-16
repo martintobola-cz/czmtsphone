@@ -33,7 +33,6 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 
-    <!-- SMS / MMS (výchozí SMS aplikace) -->
     <uses-permission android:name="android.permission.SEND_SMS" />
 
     <!--<uses-permission android:name="android.permission.READ_SMS" /> -->

@@ -4,20 +4,28 @@ import android.provider.CallLog.Calls
 import android.telecom.PhoneAccountHandle
 import android.util.TypedValue
 import android.view.LayoutInflater
+import android.view.View
 import androidx.appcompat.app.AlertDialog
 import androidx.recyclerview.widget.LinearLayoutManager
-import cz.mts.base.extensions.getColoredDrawableWithColor
-import cz.mts.base.extensions.getProperTextColor
-import cz.mts.base.extensions.getTextSize
-import cz.mts.base.extensions.styleDialog
-import cz.mts.base.helpers.*
+import cz.mts.base.extensions.*
+import cz.mts.base.helpers.PhoneNumberHelper.areSamePhoneNumber
 import cz.mts.base.helpers.PhoneNumberHelper.numberForRecents
+import cz.mts.base.helpers.SimpleContactsHelper
+import cz.mts.base.models.contacts.Contact
 import cz.mts.phone.R
 import cz.mts.phone.activities.SimpleActivity
+import cz.mts.phone.activities.mtsGlobalAll
 import cz.mts.phone.adapters.ContactCallHistoryAdapter
 import cz.mts.phone.databinding.DialogContactCallHistoryBinding
 import cz.mts.phone.fragments.RecentsFragment
+import cz.mts.phone.helpers.SmsTargetHelper
+import cz.mts.phone.models.RecentCall
 import cz.mts.base.extensions.baseConfig as config
+import cz.mts.base.helpers.PhoneNumberHelper.getCountryAndDescriptionWithFlag
+import cz.mts.base.helpers.PhoneNumberHelper.normalizeDigitsOnly
+import cz.mts.base.helpers.PhoneNumberHelper.toE164OrNull
+import cz.mts.phone.activities.FakeActivity
+import cz.mts.phone.helpers.*   // recentsRegion, getCallFilterInfo, checkNumberForRating (jako v mtsGlobalAll)
 
 /**
  * Zdrojem dat je běžící RecentsFragment: dialog si na startu vezme aktuální
@@ -31,12 +39,17 @@ class ContactCallHistoryDialog(
     private val contactName: String,
     private val sUri : String?,
     private val iContact: Int, //0 číslo, 1, hidden call, 2 uložený kontakt
-    private val phoneHandler: PhoneAccountHandle?
+    private val phoneHandler: PhoneAccountHandle?,
+    private val contact: Contact?, //mtsGlobalAll.showNumberPickerDialog(activity, contact, -2)
+    private val recent: RecentCall? //mtsGlobalAll.mtsCallRecentCall(activity, recent, -2, false)
 ) {
 
     private val binding = DialogContactCallHistoryBinding.inflate(LayoutInflater.from(activity))
     private val adapter = ContactCallHistoryAdapter(activity)
     private var headerFilled = false
+    private var currentCalls: List<RecentCall> = emptyList()
+    private var infoFilled = false
+
 
     init {
         binding.contactHistoryList.layoutManager = LinearLayoutManager(activity)
@@ -44,7 +57,7 @@ class ContactCallHistoryDialog(
 
         binding.contactHistoryName.apply {
             text = if (iContact != 0) contactName
-                   else numberForRecents(contactName, format = activity.config.formatPhoneNumbers)
+                   else numberForRecents(contactName, format = activity.config.formatPhoneNumbers, activity.appLocaleCountry())
             setTextColor(activity.getProperTextColor())
             setTextSize(TypedValue.COMPLEX_UNIT_PX, activity.getTextSize() * 1.1f)
         }
@@ -54,10 +67,17 @@ class ContactCallHistoryDialog(
 
         recentsFragment.onKnownContactCallsChanged = { activity.runOnUiThread { refreshList(iContact, phoneHandler) } }
 
-        val dialog = AlertDialog.Builder(activity)
+        val builder = AlertDialog.Builder(activity)
             .setView(binding.root)
-            .setPositiveButton(R.string.dialog_close) { _, _ -> }
-            .create()
+            .setPositiveButton(R.string.dialog_close) { _, _ -> mtsGlobalAll.resetVars() }
+            .setNeutralButton(R.string.dialog_sms) { _, _ -> sendSms() }
+
+        if (!activity.config.disableThirdDialogButton) {
+            builder.setNegativeButton(R.string.dialog_call) { _, _ -> makeCall() }
+        }
+        else builder.setNegativeButton("⧉  ") { _, _ -> activity.copyToClipboard(numberOf(recent ?: currentCalls.firstOrNull()))}
+
+        val dialog = builder.create()
 
         dialog.setOnDismissListener {
             // uvolníme napojení na fragment, ať dialog po zavření dál neposlouchá
@@ -68,10 +88,55 @@ class ContactCallHistoryDialog(
 
         dialog.show()
         activity.styleDialog(dialog)
+
+        val bisUnknown = iContact == 1 // skryté číslo
+        if (bisUnknown) {
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.visibility = View.GONE  // SMS
+        }
+        // Volat nelze ani bez cíle hovoru
+        if (bisUnknown || (recent == null && contact == null)) {
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.visibility = View.GONE // Call
+        }
+    }
+
+    private fun numberOf(call: RecentCall?) = call?.specificNumber?.ifBlank { call.phoneNumber } ?: ""
+
+    private fun makeCall() {
+        // recent z vnějšku má přednost, jinak nejnovější záznam z historie
+        val target = recent ?: currentCalls.firstOrNull()
+        when {
+            target != null -> mtsGlobalAll.mtsCallRecentCall(activity, target, -2, false)
+            contact != null -> mtsGlobalAll.showNumberPickerDialog(activity, contact, -2)
+        }
+    }
+
+    private fun sendSms() {
+        // samotné číslo (bez kontaktu)
+        if (iContact == 0) {
+            mtsGlobalAll.sendSMS(activity, recent?.let { numberOf(it) } ?: contactName)
+            return
+        }
+
+        // různá čísla z historie (shodná čísla s jinou předvolbou se počítají jako jedno)
+        val numbers = mutableListOf<String>()
+        currentCalls.map { numberOf(it) }.filter { it.isNotBlank() }.forEach { n ->
+            if (numbers.none { areSamePhoneNumber(it, n) }) numbers.add(n)
+        }
+
+        when {
+            numbers.size == 1 -> mtsGlobalAll.sendSMS(activity, numbers[0])
+            contact != null -> SmsTargetHelper.resolveAndSend(
+                activity, listOf(contact),
+                preferredNumber = currentCalls.firstOrNull()?.let { numberOf(it) } ?: recent?.let { numberOf(it) }
+            )
+            numbers.isNotEmpty() -> mtsGlobalAll.sendSMS(activity, numbers[0])           // pojistka
+        }
     }
 
     private fun refreshList(iContact: Int, phoneHandler: PhoneAccountHandle?) {
         val calls = recentsFragment.getCallsForNumberOrContact(contactName, iContact, phoneHandler)
+        currentCalls = calls
+        fillCountryAndSpam()
         adapter.submitList(calls)
         updateStats(calls)
 
@@ -118,13 +183,7 @@ class ContactCallHistoryDialog(
     }
 
     private fun fillAvatar(photoUri: String) {
-        val avatarSizePx = when (activity.config.fontSize) {
-            FONT_SIZE_SMALL -> activity.resources.getDimensionPixelSize(cz.mts.base.R.dimen.s_small_icon_size)
-            FONT_SIZE_MEDIUM -> activity.resources.getDimensionPixelSize(cz.mts.base.R.dimen.l_middle_icon_size)
-            FONT_SIZE_LARGE -> activity.resources.getDimensionPixelSize(cz.mts.base.R.dimen.xl_big_icon_size)
-            FONT_SIZE_EXTRA_LARGE -> activity.resources.getDimensionPixelSize(cz.mts.base.R.dimen.xxl_extrabig_icon_size)
-            else -> activity.resources.getDimensionPixelSize(cz.mts.base.R.dimen.xl_big_icon_size)
-        }
+        val avatarSizePx = activity.getIconSizePx()
 
         binding.contactHistoryAvatar.layoutParams = binding.contactHistoryAvatar.layoutParams.apply {
             width = avatarSizePx
@@ -133,5 +192,50 @@ class ContactCallHistoryDialog(
 
         // photoUri prázdné => loadContactImage sám spadne na fallback ikonu (viz SimpleContactsHelper)
         SimpleContactsHelper(activity).loadContactImage(photoUri, binding.contactHistoryAvatar, contactName, null, false)
+    }
+
+    private fun fillCountryAndSpam() {
+        if (infoFilled || iContact == 1) return   // skryté číslo: nic
+
+        // zdroj čísla: recent z vnějšku, jinak nejnovější hovor z historie
+        val source = recent ?: currentCalls.firstOrNull()
+        val rawNumber = normalizeDigitsOnly(
+            source?.let { it.normalizedPhoneNumber.ifBlank { it.phoneNumber } }
+                ?: if (iContact == 0) contactName else ""
+        )
+        if (rawNumber.isBlank()) return   // historie ještě nedoběhla, zkusí se při dalším refreshList
+        infoFilled = true
+
+        val textColor = activity.getProperTextColor()
+        val rawCountry = if (source != null) recentsRegion(source.region, source.simID, activity.appLocaleCountry())
+        else activity.appLocaleCountry()
+
+        binding.country.apply {
+            setTextColor(textColor)
+            text = getCountryAndDescriptionWithFlag(rawNumber, rawCountry, activity.appLocale(), true)
+            visibility = View.VISIBLE
+        }
+
+        // spamcheck jen pro číslo, které není v kontaktech
+        if (iContact != 0) return
+
+        val spam = binding.spamRate
+        spam.visibility = View.VISIBLE
+        spam.text = "∴"   // signál, že se zde testuje na spam
+        spam.setTextColor(activity.getProperPrimaryColor())
+
+        val e164 = toE164OrNull(rawNumber, rawCountry, activity.appLocaleCountry()) ?: ""
+        getCallFilterInfo(activity.applicationContext, rawNumber, e164, rawCountry) { result ->
+            if (result == null || !spam.isAttachedToWindow) return@getCallFilterInfo
+            val pin = checkNumberForRating(result, rawNumber, true)
+            if (pin.text.isNotBlank()) spam.text = pin.text
+            spam.setOnClickListener {
+                when {
+                    pin.spamCheckSource == -999 -> activity.toast(result.error)
+                    spam.text == "∴" -> activity.toast("Spamcheck is enabled")
+                    else -> FakeActivity.start(activity, rawNumber, pin.spamCheckSource)
+                }
+            }
+        }
     }
 }

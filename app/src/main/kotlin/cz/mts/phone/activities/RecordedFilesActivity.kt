@@ -11,7 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
 import cz.mts.base.dialogs.ExportFileDialog
 import cz.mts.base.extensions.*
-import cz.mts.base.helpers.DebugFlag.iSaveDebugMode
+import cz.mts.base.helpers.DebugFlag
 import cz.mts.base.helpers.NavigationIcon
 import cz.mts.base.helpers.PopupMenuColorizer
 import cz.mts.base.helpers.TreeExporter
@@ -32,6 +32,10 @@ import java.io.IOException
 class RecordedFilesActivity : SimpleActivity() {
 
     companion object {
+        /** true = po otevření rovnou zobrazit log. */
+        const val EXTRA_SHOW_LOG = "show_log"
+
+        private const val KEY_LOG_VISIBLE = "log_visible"
         private const val KEY_PENDING_EXPORT_PATH = "pending_export_path"
         private const val KEY_PENDING_EXPORT_PATHS = "pending_export_paths"
 
@@ -53,7 +57,7 @@ class RecordedFilesActivity : SimpleActivity() {
         onError = {
             val sError = it.message.toString()
             toast(sError)
-            if (iSaveDebugMode == 1) copyToClipboard(sError, false)
+            if (DebugFlag.isDebugMode()) copyToClipboard(sError, false)
         }
     )
 
@@ -78,6 +82,9 @@ class RecordedFilesActivity : SimpleActivity() {
         }
 
     private var isLogVisible = false
+
+    /** Aktivita byla otevřena jen kvůli logu (po chybě), zpět ji tedy rovnou zavře. */
+    private val openedForLog by lazy { intent.getBooleanExtra(EXTRA_SHOW_LOG, false) }
 
     private val filesAdapter by lazy {
         RecordedFilesAdapter(
@@ -114,9 +121,9 @@ class RecordedFilesActivity : SimpleActivity() {
         recordedFilesEmptyImage.beVisibleIf(visible)
     }
 
-    // zpětné tlačítko / šipka nejdřív zavře log
+    // zpětné tlačítko / šipka nejdřív zavře log, po otevření kvůli chybě rovnou celou aktivitu
     override fun onBackPressedCompat(): Boolean {
-        if (isLogVisible) {
+        if (isLogVisible && !openedForLog) {
             hideLog()
             return true
         }
@@ -140,6 +147,11 @@ class RecordedFilesActivity : SimpleActivity() {
         setupPlayerBar()
         setupToolbar()
         refreshFiles()
+
+        // Po recreate má přednost uložený stav, jinak by se zavřený log znovu otevřel kvůli extra.
+        val startWithLog = savedInstanceState?.getBoolean(KEY_LOG_VISIBLE)
+            ?: openedForLog
+        if (startWithLog) showLog()
     }
 
     override fun onResume() {
@@ -182,7 +194,7 @@ class RecordedFilesActivity : SimpleActivity() {
                     getTextColor = { baseConfig.popupMenuTextColor },
                     getBackgroundColor = { baseConfig.popupMenuBackgroundColor },
                     isColoringEnabled = { colorizerEnabled },
-                    isDebugEnabled = { iSaveDebugMode == 1 }
+                    isDebugEnabled = { DebugFlag.isDebugMode() }
                 )
             }
 
@@ -376,6 +388,7 @@ class RecordedFilesActivity : SimpleActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_LOG_VISIBLE, isLogVisible)
         if (pendingExportFiles.isNotEmpty())
             outState.putStringArrayList(KEY_PENDING_EXPORT_PATHS, ArrayList(pendingExportFiles.map { it.absolutePath }))
     }

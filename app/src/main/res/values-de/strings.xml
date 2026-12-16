@@ -195,7 +195,7 @@
 <string name="missed_call2_mts">Verpasster Anruf</string>
 <string name="missed_call3_mts">verpasster Anrufe</string>
 <string name="number_type1_mts">manuell eingegeben</string>
-<string name="number_type2_mts">nicht gespeicherte Nummer</string>
+<string name="number_type2_mts">nicht gespeichert</string>
 <string name="number_type3_mts">gesperrt!</string>
 <string name="number_type4_mts">primäre Nummer</string>
 <string name="number_type5_mts">versteckte Nummer</string>

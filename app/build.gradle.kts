@@ -26,11 +26,11 @@ fun hasSigningVars(): Boolean {
             && providers.environmentVariable("SIGNING_STORE_PASSWORD").orNull != null
 }
 
-// Verze je v libs.versions.toml a MUSÍ zůstat 5.0.1 - ScrcpyClient.kt parsuje binární
+// Verze je v libs.versions.toml a MUSÍ zůstat 5.1 - ScrcpyClient.kt parsuje binární
 // protokol specifický pro tuhle verzi. Při změně verze aktualizuj i SHA256 !
 val scrcpyVersion = libs.versions.scrcpy.get()
 val scrcpyServerUrl = "https://github.com/Genymobile/scrcpy/releases/download/v$scrcpyVersion/scrcpy-server-v$scrcpyVersion"
-val scrcpyServerSha256 = "764eb6f79811d5211fe9df341120882ba9994c7a61b897d7bf3fb662e53bc536"
+val scrcpyServerSha256 = "7adb82c9634e015df3b34d7eef44a2a0fde4cd2a5d302a886e438e47f15c1739"
 val scrcpyServerAssetName = "scrcpy-server"
 val scrcpyDownloadDir = layout.buildDirectory.dir("generated/scrcpy/assets")
 

@@ -10,7 +10,10 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
-import android.os.*
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
 import android.telecom.Call
 import android.text.SpannableString
 import android.text.Spanned
@@ -22,6 +25,7 @@ import android.view.animation.OvershootInterpolator
 import android.widget.ImageView
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.children
 import androidx.core.view.setPadding
 import androidx.core.view.updatePadding
@@ -31,7 +35,6 @@ import com.bumptech.glide.request.RequestOptions
 import cz.mts.base.extensions.*
 import cz.mts.base.extensions.baseConfig
 import cz.mts.base.helpers.*
-import cz.mts.base.helpers.DebugFlag.iSaveDebugMode
 import cz.mts.base.helpers.PopupMenuColorizer.blendColors
 import cz.mts.phone.R
 import cz.mts.phone.activities.mtsGlobalAll.SIM_LABEL_REGEX
@@ -47,7 +50,6 @@ import cz.mts.phone.models.CallFilterResult
 import cz.mts.phone.recorder.CallRecordingManager
 import me.grantland.widget.AutofitHelper
 import cz.mts.base.extensions.baseConfig as config
-import androidx.core.graphics.ColorUtils
 
 class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
 
@@ -183,10 +185,20 @@ class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
     }
 
     override fun onPause() {
-        super.onPause()
         CallActivityUI.markPaused()
+        super.onPause()
         stopDialingAnimation()
         stopCallDurationUpdates()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (config.muteRingtoneOnBackground
+            && !isChangingConfigurations
+            && !isFinishing
+            && powerManager.isInteractive
+            && isAnyCallRinging()
+        ) { muteRingingNow() }
     }
 
     override fun onDestroy() {
@@ -432,7 +444,7 @@ class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
                 if (!callerNumber.isNullOrBlank()) {
                     val subscriptionId = CallManager.getSubscriptionId(call)
                     if (subscriptionId != -2) {
-                        if (iSaveDebugMode == 1) {
+                        if (DebugFlag.isDebugMode()) {
                             toast(message)
                             return
                         } else {
@@ -523,7 +535,7 @@ class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
     private fun reportRecordingFailure() {
         toast(R.string.recording_start_failed)
         val error = CallRecordingManager.lastError
-        if (iSaveDebugMode == 1 && error != null) copyToClipboard(error)
+        if (DebugFlag.isDebugMode() && error != null) copyToClipboard(error)
         
     }
 
@@ -690,7 +702,7 @@ class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
             callerAvatar.apply {
                 if (avatarUri.isNullOrEmpty()) {
                     if (isConference) setImageResource(R.drawable.conferenceavatar)
-                    else if (iSaveDebugMode == 2) setImageBitmap(SimpleContactsHelper(this@CallActivity.baseContext).getCircularBitmapFromRID(R.drawable.karlavatar))
+                    else if (DebugFlag.isEasterEggMode()) setImageBitmap(SimpleContactsHelper(this@CallActivity.baseContext).getCircularBitmapFromRID(R.drawable.karlavatar))
                     else if (isHiddenNumber) setImageResource(R.drawable.anonymousavatar) //setImageBitmap(SimpleContactsHelper(this@CallActivity.baseContext).getCircularBitmapFromRID(R.drawable.anonymousavatar))
                     else setImageDrawable(AvatarSource.drawable(this@CallActivity, AvatarSource.Kind.FAKE)) //setImageResource(R.drawable.fakeavatar)
                     setPadding(resources.getDimensionPixelSize(R.dimen.activity_margin))
@@ -846,7 +858,7 @@ class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
             if (state == Call.STATE_RINGING || state == Call.STATE_SIMULATED_RINGING) {
                 val incomingNumber = call.details.handle?.schemeSpecificPart.orEmpty()
                 val region = if (incomingNumber.isNotBlank()) getCallRegion(call.details.accountHandle) else null
-                countryText = PhoneNumberHelper.getCountryWithFlag(incomingNumber, region)
+                countryText = PhoneNumberHelper.getCountryAndDescriptionWithFlag(incomingNumber, region, appLocale())
                 country.text = countryText
             }
             country.beVisibleIf(countryText.isNotBlank())
@@ -1031,7 +1043,7 @@ class CallActivity : SimpleActivity(), CallSwipeHandler.Host {
                             callNotification.notificationDeclineCall.setImageResource(R.drawable.ic_phone_down_red_vector)
 
                             val callContactAvatar = if (CallManager.isConference(call)) fakeAvatar(this@CallActivity, R.drawable.conferenceavatar)
-                            else if (iSaveDebugMode == 2) fakeAvatar(this@CallActivity, R.drawable.karlavatar)
+                            else if (DebugFlag.isEasterEggMode()) fakeAvatar(this@CallActivity, R.drawable.karlavatar)
                             else if (isUnknown) fakeAvatar(this@CallActivity, R.drawable.anonymousavatar)
                             else callContactAvatarHelper.getCallContactAvatar(contact, false) ?: AvatarSource.bitmap(this@CallActivity, AvatarSource.Kind.FAKE) //fakeAvatar(this@CallActivity, R.drawable.fakeavatar)
                             callNotification.notificationThumbnail.setImageBitmap(SimpleContactsHelper(this@CallActivity.baseContext).getCircularBitmap(callContactAvatar))

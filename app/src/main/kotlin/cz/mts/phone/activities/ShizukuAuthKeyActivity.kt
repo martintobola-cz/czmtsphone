@@ -16,11 +16,12 @@ import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.net.toUri
 import androidx.core.widget.addTextChangedListener
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import cz.mts.base.dialogs.ConfirmationAdvancedDialog
 import cz.mts.base.dialogs.ConfirmationNeutralDialog
 import cz.mts.base.extensions.*
-import cz.mts.base.helpers.DebugFlag.iSaveDebugMode
+import cz.mts.base.helpers.DebugFlag
 import cz.mts.base.helpers.NavigationIcon
 import cz.mts.base.helpers.SAVE_DISCARD_PROMPT_INTERVAL
 import cz.mts.phone.R
@@ -32,6 +33,7 @@ import cz.mts.phone.recorder.scrcpy.ScrcpyConfig
 import cz.mts.phone.recorder.scrcpy.ServerExtractor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -47,6 +49,9 @@ class ShizukuAuthKeyActivity : SimpleActivity() {
 
     /** Běžící kontrola scrcpy-serveru, aby šla zrušit při přepnutí switche. */
     private var serverCheckJob: Job? = null
+
+    /** Odložené otevření logu po neúspěšné autorizaci. */
+    private var openLogJob: Job? = null
 
     private val useScrcpy: Boolean
         get() = binding.authKeyUseScrcpySwitch.isChecked
@@ -420,7 +425,7 @@ class ShizukuAuthKeyActivity : SimpleActivity() {
                     this@ShizukuAuthKeyActivity,
                 )
             }
-            if (iSaveDebugMode == 1) showScrcpyMissingDialog()
+            if (DebugFlag.isDebugMode()) showScrcpyMissingDialog()
             else {if (ready) onServerReady() else showScrcpyMissingDialog()}
         }
     }
@@ -477,6 +482,7 @@ class ShizukuAuthKeyActivity : SimpleActivity() {
         // Hodnota platná v okamžiku uložení (switch jde během testu spojení ještě přepnout).
         val saveUseScrcpy = useScrcpy
 
+        openLogJob?.cancel() // nový pokus ruší log čekající z předchozího
         isTestingConnection = true
         refreshMenuItems()
         binding.progressIndicatorSettings.beVisible()
@@ -498,20 +504,37 @@ class ShizukuAuthKeyActivity : SimpleActivity() {
                 } catch (e: Exception) {
                     val sError = e.message.toString()
                     toast(sError)
-                    if (iSaveDebugMode == 1) copyToClipboard(sError, false)
+                    if (DebugFlag.isDebugMode()) copyToClipboard(sError, false)
                 }
             }.onFailure { e ->
                 // Klíč se NEUKLÁDÁ a switch v SettingsActivity zůstane vypnutý
                 // (finish() se nevolá, RESULT_CANCELED zůstává v platnosti).
                 val sError = e.message.toString()
                 toast(sError)
-                if (iSaveDebugMode == 1) copyToClipboard(sError, false)
+                if (DebugFlag.isDebugMode()) copyToClipboard(sError, false)
+                openRecorderLog()
             }
+        }
+    }
+
+    /**
+     * Po chvíli (ať jde přečíst toast a naplní se log) otevře Recorded files rovnou s logem;
+     * tahle aktivita zůstane pod ní. Když z ní uživatel mezitím odejde, log se neotevře.
+     */
+    private fun openRecorderLog() {
+        openLogJob = lifecycleScope.launch {
+            delay(OPEN_LOG_DELAY_MS)
+            if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return@launch
+            startActivity(
+                Intent(this@ShizukuAuthKeyActivity, RecordedFilesActivity::class.java)
+                    .putExtra(RecordedFilesActivity.EXTRA_SHOW_LOG, true)
+            )
         }
     }
 
     private companion object {
         const val VISIBLE_PARAGRAPHS = 2
+        const val OPEN_LOG_DELAY_MS = 2000L
         val BLANK_LINE = Regex("\\n\\s*\\n")
         val URL_REGEX = Regex("https?://[^\\s<>\"]+")
     }

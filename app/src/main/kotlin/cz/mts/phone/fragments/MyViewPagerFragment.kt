@@ -5,9 +5,7 @@ import android.content.Context
 import android.util.AttributeSet
 import android.widget.RelativeLayout
 import cz.mts.base.adapters.MyRecyclerViewAdapter
-import cz.mts.base.extensions.getProperPrimaryColor
-import cz.mts.base.extensions.getProperTextColor
-import cz.mts.base.extensions.getTextSize
+import cz.mts.base.extensions.*
 import cz.mts.base.views.MyRecyclerView
 import cz.mts.phone.activities.SimpleActivity
 import cz.mts.phone.adapters.ContactsAdapter
@@ -47,11 +45,17 @@ abstract class MyViewPagerFragment<BINDING : MyViewPagerFragment.InnerBinding>(
         if (this is RecentsFragment) {
             (innerBinding.recentsList.adapter as? RecentCallsAdapter)?.apply {
                 fontSize = currentActivity.getTextSize()
+                iconSizePx = currentActivity.getIconSizePx()
+                formatPhoneNumbers = currentActivity.formatPhoneNumbers()
+                appLocaleCountryISO = currentActivity.appLocaleCountry()
                 notifyDataSetChanged()
             }
         } else {
             (innerBinding.fragmentList?.adapter as? ContactsAdapter)?.apply {
                 fontSize = currentActivity.getTextSize()
+                iconSizePx = currentActivity.getIconSizePx()
+                formatPhoneNumbers = currentActivity.formatPhoneNumbers()
+                appLocaleCountryISO = currentActivity.appLocaleCountry()
                 notifyDataSetChanged()
             }
         }

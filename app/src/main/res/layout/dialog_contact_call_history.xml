@@ -16,7 +16,7 @@
         android:orientation="horizontal"
         android:paddingStart="@dimen/normal_margin"
         android:paddingEnd="@dimen/normal_margin"
-        android:paddingBottom="@dimen/normal_margin">
+        android:paddingBottom="@dimen/tiny_margin">
 
         <cz.mts.base.views.MySquareImageView
             android:id="@+id/contact_history_avatar"
@@ -33,15 +33,34 @@
             android:layout_weight="1"
             android:orientation="vertical">
 
-            <cz.mts.base.views.MyTextView
-                android:id="@+id/contact_history_name"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textSize="@dimen/bigger_text_size"
-                android:textStyle="bold"
-                tools:text="Jan Novák" />
+            <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <cz.mts.base.views.MyTextView
+        android:id="@+id/contact_history_name"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textSize="@dimen/bigger_text_size"
+        android:textStyle="bold"
+        tools:text="Jan Novák" />
+
+    <TextView
+        android:id="@+id/spamRate"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/normal_margin"
+        android:layout_marginEnd="@dimen/small_margin"
+        android:maxLines="1"
+        android:textSize="21sp"
+        android:visibility="gone" />
+
+</LinearLayout>
 
             <!-- Souhrn hovorů -->
             <LinearLayout
@@ -128,7 +147,18 @@
 
 
     </LinearLayout>
-    
+
+    <!-- Země, pod avatarem a nad dividerem -->
+<TextView
+    android:id="@+id/country"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="@dimen/activity_margin"
+    android:layout_marginEnd="@dimen/activity_margin"
+    android:layout_marginBottom="@dimen/small_margin"
+    android:textSize="17sp"
+    android:visibility="gone"
+    tools:text="Česká republika" />
 
     <View
         android:layout_width="match_parent"

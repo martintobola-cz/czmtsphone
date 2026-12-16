@@ -107,8 +107,12 @@ class BlockedNumbersAdapter(
         finishActMode()
 
         ensureBackgroundThread {
-            toRemove.forEach { activity.deleteBlockedNumber(it.number) }
+            var failed = false
+            toRemove.map { it.number }.distinct().forEach { number ->
+                if (!activity.deleteBlockedNumber(number)) failed = true
+            }
             activity.runOnUiThread {
+                if (failed) activity.toast(R.string.unblock_number_fail)
                 // Activity znovu načte úplný seznam a použije aktuální filtr.
                 // Neposíláme starý snapshot, který by mohl přepsat mezitím změněný filtr.
                 itemDelete(toRemove)

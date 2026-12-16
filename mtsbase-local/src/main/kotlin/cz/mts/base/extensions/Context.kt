@@ -42,9 +42,11 @@ import cz.mts.base.models.contacts.Contact
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 import android.view.WindowManager
 import android.graphics.Point
+import androidx.core.os.ConfigurationCompat
+import cz.mts.base.helpers.PhoneNumberHelper.normalizeRegionOrNull
+import java.util.Locale
 
 fun Context.getSharedPrefs() = getSharedPreferences(PREFS_KEY, Context.MODE_PRIVATE)
 
@@ -56,7 +58,8 @@ fun Context.toast(id: Int, length: Int = Toast.LENGTH_SHORT) {
     toast(getString(id), length)
 }
 
-fun Context.toast(msg: String, length: Int = Toast.LENGTH_SHORT) {
+fun Context.toast(msg: String?, length: Int = Toast.LENGTH_SHORT) {
+    if (msg == null) return
     try {
         if (isOnMainThread()) {
             doToast(this, msg, length)
@@ -309,6 +312,21 @@ fun Context.getTextSize() = when (baseConfig.fontSize) {
     FONT_SIZE_LARGE -> resources.getDimension(R.dimen.big_text_size)
     else -> resources.getDimension(R.dimen.extra_big_text_size)
 }
+
+fun Context.formatPhoneNumbers() = baseConfig.formatPhoneNumbers
+
+fun Context.getIconSizePx() = when (baseConfig.fontSize) {
+    FONT_SIZE_SMALL ->
+        resources.getDimensionPixelSize(cz.mts.base.R.dimen.s_small_icon_size)
+    FONT_SIZE_MEDIUM ->
+        resources.getDimensionPixelSize(cz.mts.base.R.dimen.l_middle_icon_size)
+    FONT_SIZE_LARGE ->
+        resources.getDimensionPixelSize(cz.mts.base.R.dimen.xl_big_icon_size)
+    FONT_SIZE_EXTRA_LARGE ->
+        resources.getDimensionPixelSize(cz.mts.base.R.dimen.xxl_extrabig_icon_size)
+    else ->
+        resources.getDimensionPixelSize(cz.mts.base.R.dimen.xl_big_icon_size)
+}
 fun Context.isDefaultDialer(): Boolean =
     if (isQPlus()) isRoleHeld(RoleManager.ROLE_DIALER)
     else getSystemService(TelecomManager::class.java)?.defaultDialerPackage == packageName
@@ -393,6 +411,7 @@ fun Context.getBlockedNumbersWithContact(callback: (ArrayList<BlockedNumber>) ->
 fun Context.hasAnyBlockedNumber(): Boolean {
     return getBlockedNumbers().isNotEmpty()
 }
+
 @TargetApi(Build.VERSION_CODES.N)
 fun Context.getBlockedNumbers(): ArrayList<BlockedNumber> {
     val blockedNumbers = ArrayList<BlockedNumber>()
@@ -446,8 +465,8 @@ fun Context.addBlockedNumber(number: String, isPattern: Boolean): Boolean {
             if (normalizedOriginal.isEmpty()) return false
 
             put(BlockedNumbers.COLUMN_ORIGINAL_NUMBER, normalizedOriginal)
-            if (isPhoneNumber(value)) {
-                put(BlockedNumbers.COLUMN_E164_NUMBER, normalizeNumberE164(value, null, false))
+            if (isPhoneNumber(value,appLocaleCountry())) {
+                put(BlockedNumbers.COLUMN_E164_NUMBER, normalizeNumberE164(value, appLocaleCountry(), false))
             }
         }
 
@@ -461,24 +480,20 @@ fun Context.addBlockedNumber(number: String, isPattern: Boolean): Boolean {
     return true
 }
 
+// true = záznam s přesně tímto textem byl opravdu smazán
 @TargetApi(Build.VERSION_CODES.N)
 fun Context.deleteBlockedNumber(number: String): Boolean {
-    // bez role výchozího dialeru provider přístup odmítne -> není co mazat (stejné chování jako dřív)
-    if (!isNougatPlus() || !isDefaultDialer()) return true
+    // bez role výchozího dialeru provider přístup odmítne
+    if (!isNougatPlus() || !isDefaultDialer()) return false
 
-    // Maže se přímo podle uloženého textu. Dřívější předkontrola přes isNumberBlocked() u masek nefunguje
-    // (maska "!+420*" ani "+420?" není "zablokované číslo"), smazání by se tiše přeskočilo.
-    val selection = "${BlockedNumbers.COLUMN_ORIGINAL_NUMBER} = ?"
-    val deletedRowCount = try {
-        contentResolver.delete(BlockedNumbers.CONTENT_URI, selection, arrayOf(number))
+    // Maže se přímo podle uloženého textu, aby šly smazat i masky a případné nevalidní záznamy
+    return try {
+        val selection = "${BlockedNumbers.COLUMN_ORIGINAL_NUMBER} = ?"
+        contentResolver.delete(BlockedNumbers.CONTENT_URI, selection, arrayOf(number)) > 0
     } catch (e: Exception) {
         showErrorToast(e)
-        return false
+        false
     }
-    if (deletedRowCount > 0) return true
-
-    // nic se nesmazalo: v pořádku jen tehdy, když záznam v seznamu už není
-    return getBlockedNumbers().none { it.number == number }
 }
 
 /**
@@ -489,14 +504,16 @@ fun Context.deleteBlockedNumber(number: String): Boolean {
 fun Context.isNumberBlocked(
     number: String,
     blockedNumbers: ArrayList<BlockedNumber> = getBlockedNumbers(),
-    region: String? = null,
+    region: String?,
     includeNegativeRules: Boolean = true,
 ): Boolean {
     if (!isNougatPlus())  return false
     if (number.isBlank()) return false
 
+    val regionX = region ?: appLocaleCountry()
+
     val numberToCompare = normalizeDigitsOnly(number)
-    val normalizeE164 = normalizeNumberE164(number, region, false)
+    val normalizeE164 = normalizeNumberE164(number, regionX, false)
 
     // Přesné shody jen u přesných čísel. Masky (*, ?, !...) se vyhodnocují zvlášť v isNumberBlockedByPattern();
     // jejich uložený text ani e164 sloupec (provider ho může dopočítat i z "+420602123456?") se s číslem srovnávat nesmí.
@@ -509,7 +526,7 @@ fun Context.isNumberBlocked(
         )
     }
 
-    return exactMatch || isNumberBlockedByPattern(number, blockedNumbers, region, includeNegativeRules)
+    return exactMatch || isNumberBlockedByPattern(number, blockedNumbers, regionX, includeNegativeRules)
 }
 
 /**
@@ -527,7 +544,7 @@ fun Context.isNumberBlockedByPattern(
     if (number.isBlank()) return false
 
     // E.164 jen když je číslo platné pro daný region, jinak null ("nejde převést", nic se nedomýšlí)
-    val e164 = toE164OrNull(number, region)
+    val e164 = toE164OrNull(number, region, appLocaleCountry())
 
     // Zkusíme původní Caller ID i normalizované varianty. Maska s + tak funguje
     // proti E.164, maska bez + zase proti čistým číslicím.
@@ -584,8 +601,12 @@ fun Context.isNumberBlockedByPattern(
 
 
 fun Context.copyToClipboard(text: String, bToast: Boolean = true, label: String = MY_APP_NAME_GOOGLE_ID) {
+    if (text.isBlank()) return
     (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText(label, text))
-    if (bToast) toast(getString(R.string.value_copied_to_clipboard_show))
+    // Android 13+ zobrazuje potvrzení systémově
+    if (bToast && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        toast(getString(R.string.value_copied_to_clipboard_show))
+    }
 }
 
  fun Context.resolveSpecificPhone(
@@ -659,14 +680,11 @@ fun Context.getTempFile(folderName: String, filename: String): File? {
 }
 
 
-/**
-* Region (ISO 3166-1 alpha-2, velkými písmeny) pro vyložení národních čísel hovoru, jedno místo pro blokování
-* i zobrazení (vlajka). Pořadí: SIM přijímající hovor -> síť této SIM -> výchozí SIM / síť telefonu
-* (jen když konkrétní SIM nejde určit, např. handle == null) -> jazyk telefonu jako poslední záchrana.
-*
-* Kódy ze systému jsou malými písmeny, PhoneNumberHelper.resolveRegion() je převede a neznámé zahodí.
-* Při chybě (např. SecurityException bez READ_PHONE_STATE) se spadne na jazyk telefonu.
-*/
+
+// Region (ISO 3166-1 alpha-2, normalizuje se na velké písmena)
+// jazyk aplikace jako poslední záchrana.
+// Kódy ze systému jsou malými písmeny, PhoneNumberHelper.resolveRegion() je převede a neznámé zahodí.
+// Při chybě (např. SecurityException bez READ_PHONE_STATE) se spadne na jazyk telefonu.
 
 fun Context.getCallRegion(handle: PhoneAccountHandle? = null): String {
     return try {
@@ -677,15 +695,23 @@ fun Context.getCallRegion(handle: PhoneAccountHandle? = null): String {
             null
         }
 
-        PhoneNumberHelper.resolveRegion(
+        resolveRegion(
             perSim?.simCountryIso,
             perSim?.networkCountryIso,
             telephony?.simCountryIso,
             telephony?.networkCountryIso,
         )
     } catch (_: Exception) {
-        PhoneNumberHelper.resolveRegion()
+        resolveRegion()
     }
+}
+
+fun Context.resolveRegion(vararg candidates: String?): String {
+    for (candidate in candidates) {
+        normalizeRegionOrNull(candidate)?.let { return it }
+    }
+    //toto musí vracet default region APP
+    return appLocaleCountry()
 }
 
 fun Context.openDeviceSettings() {
@@ -730,6 +756,24 @@ fun Context.isAppInstalled(packageName: String): Boolean {
         false
     }
 }
+
+//fun Context.appLocale(): Locale = ConfigurationCompat.getLocales(resources.configuration)[0] ?: Locale.ROOT
+
+
+//vrací jazyk ve formátu en-US, de-DE, cs-CZ...
+//přednost má vždy nastavený jazyk v aplikaci!!!
+fun Context.appLocale(): Locale {
+    val appLocale = ConfigurationCompat.getLocales(resources.configuration)[0] //Jazyk aplikace (např. cs-CZ)
+
+    return if (appLocale != null && appLocale.language.isNotBlank()) {
+        appLocale
+    } else {
+        Locale.getDefault() //Jazyk telefonu (např. cz-CZ)
+    }
+}
+
+fun Context.appLocaleCountry(): String = appLocale().country.uppercase()
+
 
 
 

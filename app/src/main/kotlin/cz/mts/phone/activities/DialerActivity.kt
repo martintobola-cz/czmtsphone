@@ -10,7 +10,7 @@ import android.telecom.TelecomManager
 import android.telecom.VideoProfile
 import android.widget.Toast
 import cz.mts.base.extensions.*
-import cz.mts.base.helpers.DebugFlag.iSaveDebugMode
+import cz.mts.base.helpers.DebugFlag
 import cz.mts.phone.R
 import cz.mts.phone.extensions.getHandleToUse
 import cz.mts.phone.extensions.telecomManager2
@@ -33,7 +33,7 @@ class DialerActivity : SimpleActivity() {
 
         // DEBUG: celý intent do schránky hned na začátku, ještě před jakoukoli validací,
         // takže se zaznamená i intent, který se vzápětí odmítne
-        if (iSaveDebugMode == 1) {
+        if (DebugFlag.isDebugMode()) {
             dumpIntentToClipboard()
             finish()
             return

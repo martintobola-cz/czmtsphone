@@ -6,6 +6,8 @@ import cz.mts.base.helpers.PhoneNumberHelper.normalizeDigitsOnly
 data class RecentCall(
     val id: Int,
     val phoneNumber: String,
+    val normalizedPhoneNumber: String,
+    val region: String, //jde o pole Calls.COUNTRY_ISO
     val name: String,
     val photoUri: String,
     val startTS: Long,

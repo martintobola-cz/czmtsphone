@@ -1,34 +1,57 @@
 package cz.mts.base.helpers
 
+import android.content.Context
 import android.util.LruCache
-import com.google.i18n.phonenumbers.NumberParseException
-import com.google.i18n.phonenumbers.PhoneNumberUtil
-import com.google.i18n.phonenumbers.Phonenumber
-import com.google.i18n.phonenumbers.geocoding.PhoneNumberOfflineGeocoder
-import cz.mts.base.helpers.FastPhoneNumberFormatter.format
+import io.michaelrocks.libphonenumber.android.NumberParseException
+import io.michaelrocks.libphonenumber.android.PhoneNumberUtil
+import io.michaelrocks.libphonenumber.android.Phonenumber
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 object PhoneNumberHelper {
 
-    private val phoneUtil: PhoneNumberUtil = PhoneNumberUtil.getInstance()
-    private val geocoder: PhoneNumberOfflineGeocoder = PhoneNumberOfflineGeocoder.getInstance()
-    private val locale: Locale = Locale.getDefault()
+    @Volatile
+    private var util: PhoneNumberUtil? = null
+
+    fun init(context: Context) {
+        if (util != null) return
+        synchronized(this) {
+            if (util == null) {
+                util = PhoneNumberUtil.createInstance(context.applicationContext)
+            }
+        }
+    }
+
+    private val phoneUtil: PhoneNumberUtil
+        get() = util ?: throw IllegalStateException("PhoneNumberHelper.init(context) nebylo zavoláno")
+
+    //private val geocoder: PhoneNumberOfflineGeocoder = PhoneNumberOfflineGeocoder.getInstance()
 
     // Jazyk telefonu je jen POSLEDNÍ záchrana pro region (nemusí odpovídat zemi SIM, může být i prázdný).
-    // Čte se vždy znovu, ne jen jednou při startu procesu.
-    private val defaultRegion: String get() = Locale.getDefault().country
+    //private val defaultRegion: String get() = Locale.getDefault().country
+
+    //parsování čísel pro vlajky ke státům
     private val parseCache = LruCache<String, Phonenumber.PhoneNumber>(200)
-    private const val NONE = "\u0000"
-    private const val GLOBE = "🌐"                                   // NOVÉ
-    private val flagCache = LruCache<String, String>(300)           // NOVÉ
-    private val phoneCache = LruCache<String, String>(100)
+    const val RECENTS_CACHE_SIZE = 1000
 
-    // ---------------------------------------------------------------------------------------------
-    // NOVÉ: rychlý filtr "je číslo mezinárodní?" (bez libphonenumber)
-    // ---------------------------------------------------------------------------------------------
+    private data class RecentsKey(val number: String, val region: String)
 
-    private class HomeInfo(val plusPrefix: String, val unique: Boolean, val exitPrefix: String)
+    // null = ještě nespočítáno, "" v country = číslo je neplatné / zemi nelze určit
+    private data class RecentsEntry(
+        val country: String? = null,
+        val formatted: String? = null
+    )
+
+    // společná cache pro getFlagForRecents a numberForRecents
+    private val recentsCache = LruCache<RecentsKey, RecentsEntry>(RECENTS_CACHE_SIZE)
+
+    private const val GLOBE = "🌐"
+
+    private class HomeInfo(
+        val plusPrefix: String,
+        val unique: Boolean,
+        val exitPrefix: String
+    )
 
     private val homeInfoCache = ConcurrentHashMap<String, HomeInfo>()
 
@@ -64,123 +87,177 @@ object PhoneNumberHelper {
         if (raw.any { it == '*' || it == '#' }) return null
 
         val home = homeInfo(simRegion) ?: return null
-        val cleaned = normalizeDigitsOnly(raw)          // zachová + jen na začátku
+        val cleaned = normalizeDigitsOnly(raw, true)          // zachová + jen na začátku
 
         val intl = when {
             cleaned.startsWith("+") -> cleaned
             cleaned.startsWith(home.exitPrefix) -> "+" + cleaned.substring(home.exitPrefix.length)
-            else -> return null                          // národní formát = lokální
+            else -> return null  // národní formát = lokální
         }
-        if (intl.length < 5) return null
-        if (home.unique && intl.startsWith(home.plusPrefix)) return null   // domácí předvolba
+        if (intl.length <= 4) return null //příliš krátké číslo
+        if (home.unique && intl.startsWith(home.plusPrefix)) return null // domácí předvolba
         return intl
     }
 
-    // ---------------------------------------------------------------------------------------------
-
     private fun parseNumber(number: String?, region: String? = null): Phonenumber.PhoneNumber? {
         if (number.isNullOrBlank()) return null
-
-        val normalized = normalizeDigitsOnly(number)
-        if (normalized.isBlank() || normalized.length < 4) return null
-
-        // region může přijít malými písmeny ("cz" z TelephonyManageru); neznámý se ignoruje a použije se jazyk telefonu
-        val reg = normalizeRegionOrNull(region) ?: defaultRegion
-        val key = "$normalized|$reg"
-
+        val normalized = normalizeDigitsOnly(number, true)
+        if (normalized.isBlank() || normalized.length <= 4) return null
+        val key = "$normalized|$region"
         parseCache.get(key)?.let { return it }
-
         val parsed = try {
-            phoneUtil.parse(normalized, reg)
+            phoneUtil.parse(normalized, region)
         } catch (_: NumberParseException) {
             null
         }
-
         if (parsed != null) parseCache.put(key, parsed)
         return parsed
     }
 
-    /**
-     * @param region země SIM, přes kterou hovor jde (viz Context.getCallRegion()). Určuje, jak se vyloží číslo
-     *               v národním formátu (602123456, 0905123456) nebo s mezinárodní předvolbou 00. U čísla s "+"
-     *               nehraje roli. null = region z jazyka telefonu (nespolehlivé, jako dosud).
-     */
-    fun getCountryWithFlag(number: String?, region: String? = null): String {
+
+    //používá se pro zobrazení vlajky v aktivitách kde není nutná rychlost
+    //dříve vracelo vlajku i description, nyní jen vlajku, protože MichaelRocks nemá implementaci ...
+    //region musí být UPERCASE string !!!
+    fun getCountryAndDescriptionWithFlag(number: String?, region: String? = null, locale: Locale, noDestription: Boolean = false): String {
         val parsed = parseNumber(number, region) ?: return ""
         val numberRegion = phoneUtil.getRegionCodeForNumber(parsed) ?: return ""
-        val description = geocoder.getDescriptionForNumber(parsed, locale) ?: ""
-        return "${regionToFlag(numberRegion)} $numberRegion ($description)"
+        if (numberRegion == "001") return GLOBE
+        val name = getCountryName(numberRegion, locale).ifEmpty { numberRegion }
+        return if (name.isBlank() || noDestription) "${regionToFlag(numberRegion)} $numberRegion"
+               else "${regionToFlag(numberRegion)} $numberRegion - $name"
     }
 
+
+    fun getCountryName(region: String, locale: Locale): String {
+        // setRegion() by na neplatném vstupu vyhodil IllformedLocaleException
+        if (region.length != 2 || !region.all { it.uppercaseChar() in 'A'..'Z' }) return ""
+        val name = Locale.Builder().setRegion(region).build().getDisplayCountry(locale)
+        // u neznámého kódu se vrací samotný kód
+        return if (name.equals(region, ignoreCase = true)) "" else name
+    }
+
+    //sestavení emoji vlajky dané země
     private fun regionToFlag(code: String): String {
-        if (code.length != 2 || !code.all { it.uppercaseChar() in 'A'..'Z' }) return ""   // ZMĚNA: kontrola písmen A–Z
+        if (code.length != 2 || !code.all { it.uppercaseChar() in 'A'..'Z' }) return ""
         val c1 = Character.toChars(code[0].uppercaseChar() - 'A' + 0x1F1E6)
         val c2 = Character.toChars(code[1].uppercaseChar() - 'A' + 0x1F1E6)
         return String(c1) + String(c2)
     }
 
-    /**
-     * NOVÉ: vlajka země čísla pro UI (recent calls apod.).
-     * Vrací "" pro: lokální čísla (dle SIM), servisní kódy, neplatná a nerozpoznatelná čísla.
-     * Vrací 🌐 pro negeografická čísla (+800, +882...), jinak vlajku země.
-     */
-    fun getFlagForRecents(number: String?, simRegionX: String): String {
-
-        val simRegion = simRegionX.ifBlank { defaultRegion }
-
-        // 1) levný textový filtr, drtivá většina (lokálních) čísel skončí tady
-        val intl = toInternationalOrNull(number, simRegion) ?: return ""
-
-        // 2) cache; výsledek závisí na regionu SIM (sdílené předvolby +1, +44...), proto je v klíči
-        val cacheKey = "$intl|$simRegion"
-        flagCache.get(cacheKey)?.let { return if (it == NONE) "" else it }
-
-        // 3) pomalá cesta
-        val flag = computeFlag(intl, simRegion)
-        flagCache.put(cacheKey, flag.ifEmpty { NONE })
-        return flag
+     // Vlajka země pro čísla z CallLogu, rychlost je klíčová !
+     // number     = číslo tak, jak je v CallLogu (klíč cache)
+     // region     = země, ve které se číslo vykládá (Calls.COUNTRY_ISO)
+     // normalized = Calls.CACHED_NORMALIZED_NUMBER, pokud existuje
+     // homeRegion = země SIM, vůči ní se posuzuje, zda je číslo zahraniční
+     // OUT: "" u domácích čísel, servisní kódy, neplatná a nerozpoznatelná čísla.
+     //      🌐 pro negeografická čísla (+800, +882...),
+     //         jinak emoji vlajky země
+    fun getFlagForRecents(
+        number: String?,
+        region: String,
+        normalized: String = "",
+        homeRegion: String = region
+    ): String {
+        val source = normalized.ifBlank { number.orEmpty() }
+        // levný textový filtr, drtivá většina (domácích) čísel skončí tady
+        val candidate = flagCandidate(source, region, homeRegion) ?: return ""
+        val entry = resolveRecents(RecentsKey(number.orEmpty(), region), candidate, needFormat = false)
+        return flagFor(entry.country, homeRegion)
     }
 
-    private fun computeFlag(intl: String, simRegion: String): String {
-        val parsed = try {
-            phoneUtil.parse(intl, simRegion)
+    // Naplnění cache dopředu (volat z vlákna na pozadí), parsuje se nejvýše jednou
+    fun precacheForRecents(
+        number: String,
+        region: String,
+        normalized: String,
+        homeRegion: String,
+        needFormat: Boolean
+    ) {
+        val candidate = flagCandidate(normalized.ifBlank { number }, region, homeRegion)
+        if (candidate == null && !needFormat) return
+        resolveRecents(RecentsKey(number, region), candidate, needFormat)
+    }
+
+    // null = vlajka se určitě nezobrazí a není potřeba parsovat
+    private fun flagCandidate(source: String, region: String, homeRegion: String): String? {
+        if (region == homeRegion) return toInternationalOrNull(source, homeRegion)
+
+        // roaming: i číslo v národním formátu navštívené země je pro nás zahraniční
+        val raw = source.trim()
+        if (raw.any { it == '*' || it == '#' }) return null
+        val digits = normalizeDigitsOnly(raw)
+        if (digits.length <= 4) return null
+        return toInternationalOrNull(digits, region) ?: digits
+    }
+
+    private fun flagFor(country: String?, homeRegion: String): String = when {
+        country.isNullOrEmpty() -> ""
+        country.equals(homeRegion, ignoreCase = true) -> ""
+        country == "001" -> GLOBE
+        else -> regionToFlag(country)
+    }
+
+    // u předvolby s jediným regionem vrací getRegionCodeForNumber region i pro nesmyslné číslo, proto isValidNumber
+    private fun parseValidOrNull(input: String, region: String): Phonenumber.PhoneNumber? =
+        try {
+            phoneUtil.parse(input, region).takeIf { phoneUtil.isValidNumber(it) }
         } catch (_: NumberParseException) {
-            return ""
+            null
         }
-        // u předvolby s jediným regionem vrací getRegionCodeForNumber region i pro nesmyslné číslo
-        if (!phoneUtil.isValidNumber(parsed)) return ""
 
-        val region = phoneUtil.getRegionCodeForNumber(parsed) ?: return ""
-        return when {
-            region.equals(simRegion, ignoreCase = true) -> ""
-            region == "001" -> GLOBE
-            else -> regionToFlag(region)
+    // Dopočítá jen to, co je potřeba a v cache ještě chybí
+    private fun resolveRecents(key: RecentsKey, candidate: String?, needFormat: Boolean): RecentsEntry {
+        var entry = recentsCache.get(key) ?: RecentsEntry()
+        val needCountry = candidate != null && entry.country == null
+        val needFormatted = needFormat && entry.formatted == null
+        if (!needCountry && !needFormatted) return entry
+
+        var parsedCandidate: Phonenumber.PhoneNumber? = null
+        if (needCountry && candidate != null) {
+            parsedCandidate = parseValidOrNull(candidate, key.region)
+            val country = parsedCandidate?.let { phoneUtil.getRegionCodeForNumber(it) }.orEmpty()
+            entry = entry.copy(country = country)
         }
+
+        if (needFormatted) {
+            // pokud vlajka parsovala totéž číslo, výsledek se použije znovu
+            val sameNumber = needCountry &&
+                (candidate == normalizeDigitsOnly(key.number.trim()) ||
+                    candidate == toInternationalOrNull(key.number, key.region))
+            entry = entry.copy(
+                formatted = formatWithLibPhoneNumber(key.number, key.region, sameNumber, parsedCandidate)
+            )
+        }
+
+        recentsCache.put(key, entry)
+        return entry
     }
 
-    // 2) Normalizace – pouze čísla a + na začátku pokud bylo
-    fun normalizeDigitsOnly(number: String?, bNechejPlus : Boolean = true): String {
+    // Normalizace – pouze čísla a + na začátku pokud bylo
+    fun normalizeDigitsOnly(number: String?, bNechejPlus: Boolean = true): String {
         if (number.isNullOrBlank()) return ""
         if (bNechejPlus) {
             if (number.any { it == '*' || it == '#' }) return number //pause/wait znaky
         }
-
         val sb = StringBuilder()
         var startsWithPlus = false
         for ((i, c) in number.withIndex()) {
             if (i == 0 && c == '+') { startsWithPlus = true; continue }
             if (c.isDigit()) sb.append(c)
         }
-        return if ((startsWithPlus) && (bNechejPlus)) "+$sb" else sb.toString()
+        return if (startsWithPlus && bNechejPlus) "+$sb" else sb.toString()
     }
+
 
     fun numberForRecents(
         sInput: String,
-        format: Boolean = true
-    ): String {
-        if (!format) return sInput
-        return format(sInput, true)
-    }
+        format: Boolean = true,
+        region: String
+    ): String =
+        if (!format) sInput
+        else resolveRecents(RecentsKey(sInput, region), candidate = null, needFormat = true)
+            .formatted ?: sInput
+
 
     /**
      * Dvoupísmenný ISO kód země VELKÝMI písmeny, jinak null.
@@ -193,17 +270,6 @@ object PhoneNumberHelper {
             ?.uppercase(Locale.ROOT)
             ?.takeIf { it in phoneUtil.supportedRegions }
 
-    /**
-     * První použitelný region z kandidátů v pořadí, jak je volající předá (typicky země SIM přijímající hovor,
-     * pak země sítě). Když žádný není použitelný, vrátí se region z jazyka telefonu – ten může být prázdný
-     * (např. jazyk "en" bez země); parsování národních čísel pak selže a vrátí se null / "nejde převést".
-     */
-    fun resolveRegion(vararg candidates: String?): String {
-        for (candidate in candidates) {
-            normalizeRegionOrNull(candidate)?.let { return it }
-        }
-        return defaultRegion
-    }
 
     /**
      * E.164 (+číslice) POUZE pokud je číslo platné pro daný region (číslo s +, resp. s mezinárodní
@@ -212,8 +278,8 @@ object PhoneNumberHelper {
      *
      * Na rozdíl od normalizeNumberE164() tedy nikdy nevrací "číslice jako fallback".
      */
-    //použito jen pro blokování a také pro nahlášení spamu z recentcalls
-    fun toE164OrNull(number: String?, region: String? = null): String? {
+    //použito jen pro blokování a také pro nahlášení spamu z recentcalls (bez cache, nejde o hot path)
+    fun toE164OrNull(number: String?, region: String? = null, defaultRegion: String): String? {
         val raw = number?.trim()
         if (raw.isNullOrEmpty()) return null
         // * a # jsou servisní kódy, ne telefonní číslo (normalizeDigitsOnly by je vrátilo beze změny)
@@ -223,10 +289,8 @@ object PhoneNumberHelper {
         if (normalized.length < 4) return null
 
         val reg = normalizeRegionOrNull(region) ?: defaultRegion
-        val cacheKey = "e164?|$normalized|$reg"
-        phoneCache.get(cacheKey)?.let { return if (it == NONE) null else it }
 
-        val result = try {
+        return try {
             val parsed = phoneUtil.parse(normalized, reg)
             if (phoneUtil.isValidNumber(parsed)) {
                 phoneUtil.format(parsed, PhoneNumberUtil.PhoneNumberFormat.E164)
@@ -236,48 +300,32 @@ object PhoneNumberHelper {
         } catch (_: NumberParseException) {
             null
         }
-
-        phoneCache.put(cacheKey, result ?: NONE)
-        return result
     }
 
-      //použito pouze pro funkcionalitu blokování čísel !!!
-      fun normalizeNumberE164(
+    //použito pouze pro funkcionalitu blokování čísel !!!
+    //do blokovaní dávat čísla s mezinárodní předvolbou!,
+    //v opačném případě nelze garantovat přidání správné mezinárodní předvolby - výchozí je totiž appLocaleCountry() což je jazyk aplikace !!!
+    fun normalizeNumberE164(
         numberIN: String?,
-        isoCountry: String? = null,
+        isoCountry: String,
         format: Boolean = true
     ): String {
         val number = normalizeDigitsOnly(numberIN)
         if (number.isBlank()) return ""
         if (number.length < 4) return number
 
-        val region = normalizeRegionOrNull(isoCountry) ?: defaultRegion
-        val cacheKey = "$number|$region|$format"
-
-        // Zkontrolovat cache
-        phoneCache.get(cacheKey)?.let { return it }
-
-        val result = try {
-            val parsed = phoneUtil.parse(number, region)
+        return try {
+            val parsed = phoneUtil.parse(number, isoCountry)
             if (!phoneUtil.isValidNumber(parsed)) {
-                normalizeDigitsOnly(number)
+                number
+            } else if (!format) {
+                phoneUtil.format(parsed, PhoneNumberUtil.PhoneNumberFormat.E164)
             } else {
-                val e164 = phoneUtil.format(parsed, PhoneNumberUtil.PhoneNumberFormat.E164)
-                if (!format) e164
-                else {
-                    // Formátované podle mezinárodního standardu (ISO zvyklosti)
-                //    val countryRegion = phoneUtil.getRegionCodeForCountryCode(parsed.countryCode) ?: region
-                    val formatType =  PhoneNumberUtil.PhoneNumberFormat.INTERNATIONAL
-                    phoneUtil.format(parsed, formatType)
-                }
+                phoneUtil.format(parsed, PhoneNumberUtil.PhoneNumberFormat.INTERNATIONAL)
             }
         } catch (_: NumberParseException) {
-            normalizeDigitsOnly(number)
+            number
         }
-
-        // Uložit do cache
-        phoneCache.put(cacheKey, result)
-        return result
     }
 
 
@@ -297,13 +345,38 @@ object PhoneNumberHelper {
 
 
     fun isPhoneNumber(sString: String, isoCountry: String? = null): Boolean {
-        if ((sString.isBlank()) || (sString.length < 4))  return false
-        val region = normalizeRegionOrNull(isoCountry) ?: defaultRegion
+        if (sString.isBlank() || sString.length < 4) return false
         return try {
-            val parsed = phoneUtil.parse(sString, region)
+            val parsed = phoneUtil.parse(sString, isoCountry)
             phoneUtil.isValidNumber(parsed)
         } catch (_: NumberParseException) {
             false
         }
     }
+
+
+    // neúspěch vrací vstup, ten se také uloží do cache, ať se výjimka neopakuje
+    private fun formatWithLibPhoneNumber(
+        raw: String,
+        region: String,
+        isParsed: Boolean,
+        alreadyParsed: Phonenumber.PhoneNumber?
+    ): String {
+        val input = raw.trim()
+        if (input.isEmpty()) return ""
+        if (input.any { it == '*' || it == '#' }) return input
+
+        // null = neplatné podle číslovacího plánu
+        val number = (if (isParsed) alreadyParsed else parseValidOrNull(input, region)) ?: return input
+
+        // mezinárodní předvolba se liší podle země (00, 011, 010, 0011, 810)
+        val digits = normalizeDigitsOnly(input)
+        val exitPrefix = homeInfo(region)?.exitPrefix ?: "00"
+        val isInternationalInput = digits.startsWith("+") || digits.startsWith(exitPrefix)
+
+        val format = if (isInternationalInput) PhoneNumberUtil.PhoneNumberFormat.INTERNATIONAL
+        else PhoneNumberUtil.PhoneNumberFormat.NATIONAL
+        return phoneUtil.format(number, format)
+    }
+
 }

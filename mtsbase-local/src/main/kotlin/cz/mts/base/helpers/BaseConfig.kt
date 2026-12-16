@@ -167,6 +167,13 @@ open class BaseConfig(val context: Context) {
             prefs.edit().putInt(SHOWNEWS_MTS, showNews).apply()
         }
 
+    var muteRingtoneOnBackground: Boolean
+        get() = prefs.getBoolean(MUTE_RINGTONE_ON_BACKGROUND, false)
+        set(value) = prefs.edit().putBoolean(MUTE_RINGTONE_ON_BACKGROUND, value).apply()
+
+    var searchContactsWhileDialing: Boolean
+        get() = prefs.getBoolean(SEARCH_CONTACTS_WHILE_DIALING, true)
+        set(value) = prefs.edit().putBoolean(SEARCH_CONTACTS_WHILE_DIALING, value).apply()
     var autoDismissMissedCallNotification: Boolean
         get() = prefs.getBoolean(AUTO_DISMISS_MISSED_CALL_NOTIFICATION, true)
         set(value) = prefs.edit().putBoolean(AUTO_DISMISS_MISSED_CALL_NOTIFICATION, value).apply()
@@ -458,6 +465,26 @@ open class BaseConfig(val context: Context) {
 
     fun removeCustomSim(phoneNumber: String) =
         prefs.edit().remove("SIM_SAVE_$phoneNumber").apply()
+
+    var actionMenuShownCount: Int
+        get() = prefs.getInt(ACTION_MENU_SHOWN_COUNT, 0)
+        set(value) {
+            if (actionMenuShownCount >= -1 && value <= 50) {
+                prefs.edit().putInt(ACTION_MENU_SHOWN_COUNT, value).apply()
+            }
+        }
+
+    var launchContactDetailsCount: Int
+        get() = prefs.getInt(LAUNCH_CONTACT_DETAILS_COUNT, 0)
+        set(value) {
+            if (launchContactDetailsCount >= -1 && value <= 50) {
+                prefs.edit().putInt(LAUNCH_CONTACT_DETAILS_COUNT, value).apply()
+            }
+        }
+
+    var firstLaunchTS: Long
+        get() = prefs.getLong(FIRST_LAUNCH_TS, 0L)
+        set(value) = prefs.edit().putLong(FIRST_LAUNCH_TS, value).apply()
 
     var allowRecordCalls: Boolean
         get() = prefs.getBoolean(ALLOW_RECORD_CALLS, false)

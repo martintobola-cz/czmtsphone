@@ -3,13 +3,8 @@ package cz.mts.phone.dialogs
 import android.view.LayoutInflater
 import androidx.appcompat.app.AlertDialog
 import cz.mts.base.activities.BaseSimpleActivity
-import cz.mts.base.extensions.getProperPrimaryColor
-import cz.mts.base.extensions.getProperTextColor
-import cz.mts.base.extensions.isValidNegativeBlockedNumberRule
-import cz.mts.base.extensions.showKeyboard
-import cz.mts.base.extensions.styleDialog
-import cz.mts.base.extensions.toast
-import cz.mts.base.extensions.updateTextColors
+import cz.mts.base.extensions.*
+import cz.mts.base.helpers.PhoneNumberHelper.toE164OrNull
 import cz.mts.base.models.BlockedNumber
 import cz.mts.phone.R
 import cz.mts.phone.databinding.DialogAddBlockedNumberBinding
@@ -100,11 +95,16 @@ class AddOrEditBlockedNumberDialog private constructor(
                 return@setOnClickListener
             }
 
-            // plná klávesnice umožní zadat cokoliv; povolené jsou jen číslice, wildcardy * ?,
-            // "+" na začátku a "!" na začátku (negativní pravidlo, např. !+420* = zablokuj vše, co nezačíná +420)
-            val number = sanitizeBlockedNumberInput(rawInput)
-            if (!isValidBlockedNumberInput(number)) {
-                activity.toast(R.string.block_error_string_value)
+// beze změny jen zavřít, takže starý nevalidní záznam jde v klidu potvrdit
+            if (blockedNumber != null && rawInput.trim() == blockedNumber.number) {
+                dialog.dismiss()
+                return@setOnClickListener
+            }
+
+            val number = toBlockedNumberValueOrNull(rawInput, activity.appLocaleCountry())
+            if (number == null) {
+                val isMask = rawInput.any { it == '*' || it == '?' || it == '!' }
+                activity.toast(if (isMask) R.string.block_error_string_value else R.string.blocked_number_invalid)
                 return@setOnClickListener
             }
 
@@ -120,27 +120,20 @@ class AddOrEditBlockedNumberDialog private constructor(
 }
 
 /**
- * Nechá jen ASCII číslice, wildcardy * ?, "!" (jen jako první znak) a "+" (jen na začátku,
- * případně hned za "!"). Mezery, pomlčky a ostatní znaky zahodí.
+ * Hodnota k uložení, null = neplatný vstup. Povolená je maska (* ?, případně negativní "!...")
+ * nebo platné číslo s "+" (uloží se jako E.164). Oddělovače se zahodí, jiné znaky jsou chyba.
  */
-private fun sanitizeBlockedNumberInput(raw: String): String {
-    val sb = StringBuilder()
-    for (c in raw.trim()) {
-        when (c) {
-            in '0'..'9', '*', '?' -> sb.append(c)
-            '!' if sb.isEmpty() -> sb.append(c)
-            '+' if (sb.isEmpty() || sb.toString() == "!") -> sb.append(c)
-        }
-    }
-    return sb.toString()
-}
+private fun toBlockedNumberValueOrNull(raw: String, defaultRegion: String): String? {
+    val value = raw.trim().filterNot { it in " -()./" }
+    // "!" jen na začátku, "+" jen na začátku nebo hned za "!"
+    if (!value.matches(Regex("!?\\+?[0-9*?]+"))) return null
+    // samotné "*" by blokovalo vše
+    if (value.none { it in '0'..'9' }) return null
 
-/**
- * Negativní pravidlo musí obsahovat aspoň jednu číslici a aspoň jeden wildcard * nebo ?
- * (viz isValidNegativeBlockedNumberRule), ostatní vstupy aspoň číslici nebo wildcard
- * (samotné "+" se nikdy neuloží).
- */
-private fun isValidBlockedNumberInput(value: String): Boolean {
-    if (value.startsWith("!")) return value.isValidNegativeBlockedNumberRule()
-    return value.any { it in '0'..'9' || it == '*' || it == '?' }
+    if (value.startsWith("!")) return value.takeIf { it.isValidNegativeBlockedNumberRule() }
+    if (value.any { it == '*' || it == '?' }) return value
+
+    // přesné číslo jen s "+", ať se nedomýšlí země
+    if (!value.startsWith("+")) return null
+    return toE164OrNull(value, null, defaultRegion)
 }

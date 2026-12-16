@@ -1,0 +1,394 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+<string name="url_emoji">🌐</string>
+
+<string name="use_dynamic_theme">Màu động (Material You)</string>
+<string name="theme_restart_required">Nút OK sẽ đóng ứng dụng; việc này cần thiết để các thay đổi màu sắc bạn vừa thực hiện có hiệu lực.</string>
+<string name="customization_popup_menu_background_color_label">Màu nền menu bật lên</string>
+<string name="customization_popup_menu_text_color_label">Màu chữ menu bật lên</string>
+
+<string name="callfilter_info">Hiển thị đánh giá cho số lạ (dùng callfilter.app, cz.mts.callfilter)</string>
+<string name="more_info">Thông tin thêm</string>
+<string name="tmobile_theme">T-Mobile</string>
+<string name="kaktus_theme">Kaktus</string>
+<string name="use_custom_sim_color">Màu SIM tùy chỉnh</string>
+<string name="customization_sim1_color_label">Màu SIM1</string>
+<string name="customization_sim2_color_label">Màu SIM2</string>
+    <string name="use_dayofweek_in_time_format">Hiển thị thứ trong tuần</string>
+    <string name="invalid_target_for_import">Chỉ chọn một mục tiêu (hoặc không chọn để tạo tùy chỉnh)!</string>
+    <string name="invalid_name_or_type">Tên hoặc loại không hợp lệ!</string>
+    <string name="view_all_call_history">Làm mới</string>
+   <string name="search_all_fields">Tìm trong tất cả các trường</string>
+    <string name="other">Khác</string>
+    <string name="about">Giới thiệu</string>
+    <string name="customization_navbar_color_label">Màu thanh điều hướng</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Hủy</string>
+    <string name="close">Đóng</string>
+    <string name="back">Quay lại</string>
+    <plurals name="files_saved">
+        <item quantity="other">Đã lưu tệp thành công</item>
+    </plurals>
+    <string name="invalid_file_format">Định dạng tệp không hợp lệ</string>
+    <string name="error">Lỗi: %s</string>
+    <string name="no_app_found">Không tìm thấy ứng dụng phù hợp</string>
+    <string name="copy_number_to_clipboard">Sao chép số vào bộ nhớ tạm</string>
+    <string name="value_copied_to_clipboard_show">Đã sao chép giá trị vào bộ nhớ tạm</string>
+    <string name="unknown">Không xác định</string>
+    <string name="previous">Trước</string>
+    <string name="next">Tiếp theo</string>
+    <string name="number">Số</string>
+    <string name="no_contacts_found">Không tìm thấy liên hệ nào</string>
+    <string name="zero">Không</string>
+    <string name="one">Một</string>
+    <string name="two">Hai</string>
+    <string name="three">Ba</string>
+    <string name="four">Bốn</string>
+    <string name="five">Năm</string>
+    <string name="six">Sáu</string>
+    <string name="seven">Bảy</string>
+    <string name="eight">Tám</string>
+    <string name="nine">Chín</string>
+    <string name="value">Giá trị</string>
+    <string name="create_new_contact">Tạo liên hệ mới</string>
+    <string name="disclaimer">Tuyên bố miễn trừ trách nhiệm</string>
+    <string name="choose_contact">Chọn liên hệ</string>
+    <string name="record_audio">Ghi âm</string>
+    <string name="record_video">Quay video</string>
+    <string name="phone_storage">Bộ nhớ điện thoại</string>
+    <string name="phone_storage_hidden">Bộ nhớ điện thoại (các ứng dụng khác không nhìn thấy)</string>
+    <string name="home">Nhà riêng</string>
+    <string name="work">Cơ quan</string>
+
+
+    <string name="mobile">Di động</string>
+    <string name="main_number">Chính</string>
+    <string name="work_fax">Fax cơ quan</string>
+    <string name="home_fax">Fax nhà riêng</string>
+    <string name="pager">Máy nhắn tin</string>
+    <string name="change_view_type">Đổi kiểu hiển thị</string>
+    <string name="grid">Lưới</string>
+    <string name="list">Danh sách</string>
+    <string name="column_count">Số cột</string>
+    <plurals name="column_counts">
+        <item quantity="other">%d cột</item>
+    </plurals>
+    <plurals name="row_counts">
+        <item quantity="other">%d hàng</item>
+    </plurals>
+
+
+    <string name="manage_blocked_numbers">⛔ Số bị chặn</string>
+    <string name="blocked_numbers_title">⛔ Chặn</string>
+
+    <string name="not_blocking_anyone">Bạn chưa chặn ai.</string>
+    <string name="add_a_blocked_number">Thêm số bị chặn</string>
+    <string name="block_number">Chặn số</string>
+    <string name="blocked_numbers">Số bị chặn</string>
+    <string name="export_blocked_numbers">Xuất số bị chặn</string>
+    <string name="import_blocked_numbers">Nhập số bị chặn</string>
+    <string name="must_make_default_dialer">Bạn phải đặt ứng dụng này làm trình quay số mặc định để sử dụng chức năng chặn số.</string>
+    <string name="set_as_default">Đặt làm mặc định</string>
+
+
+    <string name="favorites">Yêu thích</string>
+    <string name="search">Tìm kiếm</string>
+    <string name="search_contacts">Tìm liên hệ</string>
+    <string name="filter">Nguồn liên hệ</string>
+    <string name="no_items_found">Không tìm thấy mục nào.</string>
+    <string name="allow_notifications_incoming_calls">Bạn phải cho phép ứng dụng hiển thị thông báo, nếu không ứng dụng không thể hiện cuộc gọi đến.</string>
+    <string name="allow_full_screen_notifications_incoming_calls">Bạn phải cho phép ứng dụng hiển thị thông báo toàn màn hình, nếu không bạn có thể bỏ lỡ một số cuộc gọi đến.</string>
+    <string name="grant_permission">Cấp quyền</string>
+    <string name="permission_required">Cần cấp quyền</string>
+
+
+    <string name="filename_cannot_be_empty">Tên tệp không được để trống</string>
+    <string name="filename_invalid_characters">Tên tệp chứa ký tự không hợp lệ</string>
+    <string name="prepend_filenames">Thêm văn bản vào trước tên tệp</string>
+    <string name="append_filenames">Thêm văn bản vào sau tên tệp</string>
+    <string name="simple_renaming">Đổi tên đơn giản</string>
+    <string name="pattern_renaming">Mẫu</string>
+    <string name="string_to_add">Văn bản cần thêm</string>
+    <string name="rename_date_time_pattern">%Y - năm\n%M - tháng\n%D - ngày\n%h - giờ\n%m - phút\n%s - giây\n%i - số tăng dần từ 1</string>
+    <string name="filename_without_ext">Tên tệp không có phần mở rộng</string>
+    <string name="copy">Sao chép</string>
+    <string name="please_select_destination">Vui lòng chọn thư mục đích</string>
+    <string name="could_not_create_folder">Không thể tạo thư mục %s</string>
+    <string name="could_not_create_file">Không thể tạo tệp %s</string>
+    <string name="system_service_disabled">Dịch vụ hệ thống để chọn tệp và thư mục không khả dụng</string>
+
+
+    <string name="folder">Thư mục</string>
+    <string name="create_new_folder">Tạo thư mục mới</string>
+    <string name="name_taken">Đã tồn tại tệp hoặc thư mục có tên này</string>
+    <string name="invalid_name">Tên chứa ký tự không hợp lệ</string>
+    <string name="empty_name">Vui lòng nhập tên</string>
+    <string name="unknown_error_occurred">Đã xảy ra lỗi không xác định</string>
+
+
+    <string name="file_already_exists">Tệp \"%s\" đã tồn tại</string>
+    <string name="file_already_exists_overwrite">Tệp \"%s\" đã tồn tại. Ghi đè?</string>
+    <string name="folder_already_exists">Thư mục \"%s\" đã tồn tại</string>
+    <string name="merge">Hợp nhất</string>
+    <string name="keep_both">Giữ cả hai</string>
+    <string name="overwrite">Ghi đè</string>
+    <string name="skip">Bỏ qua</string>
+    <string name="apply_to_all">Áp dụng cho tất cả</string>
+    <string name="system_folder_restriction">Hệ thống không cho phép thao tác trong thư mục này, vui lòng chọn thư mục khác</string>
+    <string name="select_folder">Chọn thư mục</string>
+    <string name="select_file">Chọn tệp</string>
+    <string name="confirm_storage_access_title">Xác nhận quyền truy cập bộ nhớ ngoài</string>
+    <string name="confirm_folder_access_title">Xác nhận quyền truy cập thư mục</string>
+    <string name="confirm_storage_access_text">Vui lòng chọn thư mục gốc của thẻ SD ở màn hình tiếp theo để cấp quyền ghi</string>
+    <string name="confirm_storage_access_text_sd">Nếu bạn không thấy thẻ SD, hãy thử cách này</string>
+    <string name="confirm_storage_access_android_text_specific">Vui lòng cho phép truy cập vào \'&lt;b&gt;%s&lt;/b&gt;\' ở màn hình tiếp theo bằng cách nhấn \'&lt;b&gt;Sử dụng thư mục này&lt;/b&gt;\' ở phía dưới.</string>
+    <string name="confirm_create_doc_for_new_folder_text">Vui lòng nhấn \'&lt;b&gt;Lưu&lt;/b&gt;\' ở cuối màn hình tiếp theo để tạo thư mục mới.</string>
+    <string name="loading">Đang tải…</string>
+    <plurals name="items">
+        <item quantity="other">%d mục</item>
+    </plurals>
+
+
+    <plurals name="delete_items">
+        <item quantity="other">%d mục</item>
+    </plurals>
+
+    <plurals name="deleting_items">
+        <item quantity="other">Đang xóa %d mục</item>
+    </plurals>
+
+
+    <plurals name="delete_contacts">
+        <item quantity="other">%d liên hệ</item>
+    </plurals>
+
+
+    <string name="select_storage">Chọn bộ nhớ</string>
+    <string name="internal">Bộ nhớ trong</string>
+    <string name="sd_card">Thẻ SD</string>
+    <string name="root">Gốc</string>
+    <string name="wrong_root_selected">Đã chọn sai thư mục, vui lòng chọn thư mục chính của thẻ SD</string>
+    <string name="sd_card_usb_same">Đường dẫn thẻ SD và thiết bị USB không được trùng nhau</string>
+    <string name="wrong_folder_selected">Đã chọn sai thư mục, vui lòng chọn đường dẫn \'%s\'</string>
+
+
+    <string name="path">Đường dẫn</string>
+    <string name="background_color">Màu nền</string>
+    <string name="text_color">Màu chữ</string>
+    <string name="primary_color">Màu chính</string>
+    <string name="accent_color_white">Màu nhấn của giao diện Trắng</string>
+    <string name="accent_color_black_and_white">Màu nhấn của giao diện Đen &amp; Trắng</string>
+    <string name="app_icon_color">Màu biểu tượng ứng dụng</string>
+    <string name="default_color">Mặc định</string>
+    <string name="theme">Giao diện</string>
+    <string name="changing_color_description">Ở đây chỉ có thể đổi màu biểu tượng ứng dụng. Mọi thay đổi màu khác sẽ chuyển giao diện sang Tùy chỉnh.</string>
+    <string name="save">Lưu</string>
+    <string name="discard">Hủy bỏ</string>
+    <string name="cannot_be_undone">Hành động này không thể hoàn tác.</string>
+    <string name="save_before_closing">Bạn có thay đổi chưa lưu. Lưu trước khi thoát?</string>
+    <string name="app_icon_color_warning">Thận trọng: Một số launcher có thể không xử lý đúng việc tùy chỉnh biểu tượng ứng dụng. Nếu biểu tượng biến mất, hãy thử mở ứng dụng qua Google Play hoặc widget (nếu có). Sau khi mở, hãy khôi phục màu biểu tượng xanh lá mặc định #106D1F. Trong trường hợp nghiêm trọng, có thể cần cài đặt lại ứng dụng.</string>
+    <string name="light_theme">Sáng</string>
+    <string name="dark_theme">Tối</string>
+    <string name="auto_light_dark_theme">Tự động sáng / tối</string>
+    <string name="dark_red">Đỏ sẫm</string>
+    <string name="white">Trắng</string>
+    <string name="black_white">Đen &amp; Trắng</string>
+    <string name="custom">Tùy chỉnh</string>
+    <string name="system_default">Hệ thống Android</string>
+
+
+    <string name="whats_new_disclaimer">* chỉ liệt kê các bản cập nhật lớn ở đây, luôn có thêm một số cải tiến nhỏ hơn</string>
+
+
+    <string name="delete">Xóa</string>
+    <string name="remove">Gỡ bỏ</string>
+    <string name="select_all">Chọn tất cả</string>
+    <string name="create_shortcut">Ghim lên màn hình chính</string>
+    <string name="add_number_to_contact">Thêm số vào liên hệ</string>
+    <string name="view_contact_details">Sửa liên hệ</string>
+    <string name="call_from_sim_1">Gọi từ SIM 1</string>
+    <string name="call_from_sim_2">Gọi từ SIM 2</string>
+    <string name="send_sms">Gửi SMS</string>
+    <string name="call">Gọi</string>
+    <string name="unblock">Bỏ chặn</string>
+
+
+    <string name="sort_by">Sắp xếp theo</string>
+    <string name="date_created">Ngày tạo</string>
+    <string name="date_taken">Ngày chụp</string>
+    <string name="title">Tiêu đề</string>
+    <string name="extension">Phần mở rộng</string>
+    <string name="ascending">Tăng dần</string>
+    <string name="descending">Giảm dần</string>
+    <string name="first_name">Tên</string>
+    <string name="middle_name">Tên đệm</string>
+    <string name="surname">Họ</string>
+    <string name="full_name">Họ và tên</string>
+    <string name="more_options">Thêm tùy chọn</string>
+    <string name="proceed_with_deletion">Bạn có chắc muốn tiếp tục xóa không?</string>
+    <string name="deletion_confirmation">Bạn có chắc muốn xóa %s không?</string>
+    <string name="yes">Có</string>
+    <string name="no">Không</string>
+    <plurals name="delete_warning">
+        <item quantity="other">CẢNH BÁO: Bạn đang xóa %d thư mục</item>
+    </plurals>
+
+
+    <string name="pin">PIN</string>
+    <string name="pattern">Hình mở khóa</string>
+    <string name="go_to_settings">Đi tới Cài đặt</string>
+    <string name="lock_folder_notice">Cơ chế bảo vệ này chỉ hoạt động trong ứng dụng này, không nhằm thay thế mã hóa thư mục thực sự trên toàn hệ thống.</string>
+    <string name="enter_password">Nhập mật khẩu</string>
+    <string name="password">Mật khẩu</string>
+    <string name="empty_password">Vui lòng nhập mật khẩu</string>
+    <string name="yesterday">Hôm qua</string>
+    <string name="today">Hôm nay</string>
+    <string name="seconds_raw">giây</string>
+    <string name="minutes_raw">phút</string>
+    <string name="hours_raw">giờ</string>
+    <string name="days_raw">ngày</string>
+    <string name="seconds_letter">%ds</string>
+    <string name="minutes_letter">%dp</string>
+    <string name="hours_letter">%dg</string>
+    <string name="days_letter">%dn</string>
+    <plurals name="seconds">
+        <item quantity="other">%d giây</item>
+    </plurals>
+    <plurals name="minutes">
+        <item quantity="other">%d phút</item>
+    </plurals>
+    <plurals name="hours">
+        <item quantity="other">%d giờ</item>
+    </plurals>
+    <plurals name="days">
+        <item quantity="other">%d ngày</item>
+    </plurals>
+    <plurals name="weeks">
+        <item quantity="other">%d tuần</item>
+    </plurals>
+    <plurals name="months">
+        <item quantity="other">%d tháng</item>
+    </plurals>
+    <plurals name="years">
+        <item quantity="other">%d năm</item>
+    </plurals>
+
+
+    <plurals name="in_seconds">
+        <item quantity="other">%d giây</item>
+    </plurals>
+    <plurals name="in_minutes">
+        <item quantity="other">%d phút</item>
+    </plurals>
+    <plurals name="in_hours">
+        <item quantity="other">%d giờ</item>
+    </plurals>
+    <plurals name="in_days">
+        <item quantity="other">%d ngày</item>
+    </plurals>
+    <plurals name="in_weeks">
+        <item quantity="other">%d tuần</item>
+    </plurals>
+    <plurals name="in_months">
+        <item quantity="other">%d tháng</item>
+    </plurals>
+    <plurals name="in_years">
+        <item quantity="other">%d năm</item>
+    </plurals>
+
+
+    <plurals name="seconds_before">
+        <item quantity="other">%d giây trước</item>
+    </plurals>
+    <plurals name="minutes_before">
+        <item quantity="other">%d phút trước</item>
+    </plurals>
+    <plurals name="hours_before">
+        <item quantity="other">%d giờ trước</item>
+    </plurals>
+    <plurals name="days_before">
+        <item quantity="other">%d ngày trước</item>
+    </plurals>
+    <plurals name="weeks_before">
+        <item quantity="other">%d tuần trước</item>
+    </plurals>
+    <plurals name="months_before">
+        <item quantity="other">%d tháng trước</item>
+    </plurals>
+    <plurals name="years_before">
+        <item quantity="other">%d năm trước</item>
+    </plurals>
+
+
+    <plurals name="by_seconds">
+        <item quantity="other">%d giây</item>
+    </plurals>
+    <plurals name="by_minutes">
+        <item quantity="other">%d phút</item>
+    </plurals>
+    <plurals name="by_hours">
+        <item quantity="other">%d giờ</item>
+    </plurals>
+    <plurals name="by_days">
+        <item quantity="other">%d ngày</item>
+    </plurals>
+    <plurals name="by_weeks">
+        <item quantity="other">%d tuần</item>
+    </plurals>
+    <plurals name="by_months">
+        <item quantity="other">%d tháng</item>
+    </plurals>
+    <plurals name="by_years">
+        <item quantity="other">%d năm</item>
+    </plurals>
+
+
+    <string name="system_sounds">Âm thanh hệ thống</string>
+    <string name="your_sounds">Âm thanh của bạn</string>
+    <string name="settings">Cài đặt</string>
+    <string name="general_settings">Chung</string>
+    <string name="color_customization">Tùy chỉnh màu sắc</string>
+    <string name="customize_colors">🎨 Tùy chỉnh màu sắc</string>
+    <string name="theme_and_colors">Giao diện và màu sắc</string>
+    <string name="feature_locked">Đã khóa</string>
+    <string name="use_english_language">Dùng tiếng Anh</string>
+    <string name="language">🌏 Ngôn ngữ</string>
+    <string name="font_size">🅰️ Cỡ chữ</string>
+    <string name="small">Nhỏ</string>
+    <string name="medium">Vừa</string>
+    <string name="large">Lớn</string>
+    <string name="extra_large">Rất lớn</string>
+    <string name="use_24_hour_time_format">Dùng định dạng thời gian 24 giờ</string>
+    <string name="change_date_and_time_format">🕒 Định dạng ngày và giờ</string>
+    <string name="export_settings">Xuất cài đặt</string>
+    <string name="settings_exported_successfully">Đã xuất cài đặt thành công</string>
+    <string name="start_name_with_surname">Đặt họ trước tên</string>
+    <string name="show_call_confirmation_dialog">Hiện hộp thoại xác nhận trước khi bắt đầu cuộc gọi</string>
+    <string name="format_phone_numbers">Định dạng số điện thoại</string>
+    <string name="show_only_contacts_with_numbers">Chỉ hiện liên hệ có số điện thoại</string>
+    <string name="startup">Khởi động</string>
+    <string name="migrating">Di chuyển dữ liệu 📦</string>
+    <string name="manage_shown_tabs">🗂️ Quản lý các tab</string>
+    <string name="calling_accounts">🔑 Tài khoản gọi</string>
+    <string name="default_tab_to_open">Tab mở khi khởi động ứng dụng</string>
+    <string name="contacts_tab">Danh bạ</string>
+    <string name="favorites_tab">Yêu thích</string>
+    <string name="call_history_tab">Lịch sử cuộc gọi</string>
+    <string name="last_used_tab">Tab dùng gần nhất</string>
+    <plurals name="moving_items_into_bin">
+        <item quantity="other">Đang chuyển %d mục vào Thùng rác</item>
+    </plurals>
+
+
+    <string name="importing">Đang nhập…</string>
+    <string name="exporting">Đang xuất…</string>
+    <string name="importing_successful">Nhập thành công</string>
+    <string name="exporting_successful">Xuất thành công</string>
+    <string name="exporting_failed">Xuất thất bại</string>
+    <string name="no_entries_for_importing">Không tìm thấy mục nào để nhập</string>
+    <string name="no_entries_for_exporting">Không tìm thấy mục nào để xuất</string>
+    <string name="usb">USB</string>
+    <string name="confirm_usb_storage_access_text">Vui lòng chọn thư mục gốc của thiết bị USB ở màn hình tiếp theo để cấp quyền truy cập</string>
+    <string name="wrong_root_selected_usb">Đã chọn sai thư mục, vui lòng chọn thư mục chính của thiết bị USB</string>
+    <string name="translation_english">Tiếng Việt</string>
+    </resources>

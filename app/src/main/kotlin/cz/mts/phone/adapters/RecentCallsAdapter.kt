@@ -22,11 +22,10 @@ import com.bumptech.glide.Glide
 import cz.mts.base.adapters.MyRecyclerViewListAdapter
 import cz.mts.base.dialogs.ConfirmationDialog
 import cz.mts.base.extensions.*
-import cz.mts.base.extensions.baseConfig
 import cz.mts.base.helpers.*
-import cz.mts.base.helpers.DebugFlag.iSaveDebugMode
 import cz.mts.base.helpers.PhoneNumberHelper.getFlagForRecents
 import cz.mts.base.helpers.PhoneNumberHelper.normalizeDigitsOnly
+import cz.mts.base.helpers.PhoneNumberHelper.normalizeRegionOrNull
 import cz.mts.base.helpers.PhoneNumberHelper.numberForRecents
 import cz.mts.base.helpers.PhoneNumberHelper.toE164OrNull
 import cz.mts.base.models.contacts.Contact
@@ -54,7 +53,6 @@ import java.lang.Math.abs
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import cz.mts.base.extensions.baseConfig as config
 
 
 class RecentCallsAdapter(
@@ -83,7 +81,10 @@ class RecentCallsAdapter(
     private lateinit var outgoingCallIcon: Drawable
     private lateinit var incomingCallIcon: Drawable
     private lateinit var incomingMissedCallIcon: Drawable
+    var appLocaleCountryISO = activity.appLocaleCountry()
     var fontSize: Float = activity.getTextSize()
+    var iconSizePx: Int = activity.getIconSizePx()
+    var formatPhoneNumbers : Boolean = activity.formatPhoneNumbers()
     private val areMultipleSIMsAvailable = activity.areMultipleSIMsAvailable()
     private var missedCallColor = ResourcesCompat.getColor(resources, R.color.color_missed_call, null)
     private var secondaryTextColor = textColor.adjustAlpha(0.6f)
@@ -92,9 +93,7 @@ class RecentCallsAdapter(
     private var todayCode: String = LocalDate.now().toDayCode()
     private var yesterdayCode: String = LocalDate.now().minusDays(1).toDayCode()
     private var blockedtext = "• " + activity.getString(R.string.number_type3_mts)
-    private var regionSim1 : String = activity.getCallRegion(handleActiveSimSlot[0])
-    private var regionSim2 : String = activity.getCallRegion(handleActiveSimSlot[1])
-
+    private val initSims = if (mtsGlobalAll.bSimAccountsChecked) 0 else numberOfReadySim(activity)
 
     init {
         initDrawables()
@@ -178,19 +177,18 @@ class RecentCallsAdapter(
                             else contact?.getNameToDisplay() ?: recentCall.phoneNumber
         val mainActivity = activity as? MainActivity ?: return
         val handleOfRecent: PhoneAccountHandle? = if (mtsGlobalAll.iSaveSim in 0..1) handleActiveSimSlot[mtsGlobalAll.iSaveSim] else null
-        if (contact != null) mainActivity.showContactCallHistory(sNameOrNumber, contact.photoUri, 2, handleOfRecent) //známý kontakt
-         else if (recentCall.isUnknownNumber) mainActivity.showContactCallHistory(sNameOrNumber, null, 1, handleOfRecent) //skryté volání
-         else mainActivity.showContactCallHistory(sNameOrNumber, null, 0, handleOfRecent) //kontakt nemáme uložený; původně mainActivity.viewContactInRecents(sNameOrNumber) //číslo
+        if (contact != null) mainActivity.showContactCallHistory(sNameOrNumber, contact.photoUri, 2, handleOfRecent, contact, recentCall) //známý kontakt
+          else if (recentCall.isUnknownNumber) mainActivity.showContactCallHistory(sNameOrNumber, null, 1, handleOfRecent, null, recentCall) //skryté volání
+          else mainActivity.showContactCallHistory(sNameOrNumber, null, 0, handleOfRecent, null, recentCall) //kontakt nemáme uložený; původně mainActivity.viewContactInRecents(sNameOrNumber) //číslo
     }
 
     private fun checkForSpam() {
         numberOfReadySim(activity)
         val recentCall = getSelectedItems().firstOrNull() ?: return
-        val sNumber = recentCall.phoneNumber
+        val sNumber = recentCall.normalizedPhoneNumber.ifBlank { recentCall.phoneNumber }
         val start = System.nanoTime()
-        val handleOfRecent: PhoneAccountHandle? = if (recentCall.simID in 0..1) handleActiveSimSlot[recentCall.simID] else null
-        val region = activity.getCallRegion(handleOfRecent)
-        val e164phoneNumber = toE164OrNull(sNumber, region) ?: ""
+        val region = recentsRegion(recentCall.region, recentCall.simID, appLocaleCountryISO)
+        val e164phoneNumber = toE164OrNull(sNumber, region, appLocaleCountryISO) ?: ""
         getCallFilterInfo(activity.applicationContext, sNumber, e164phoneNumber, region) { result ->
                 if (result != null) {
                     val end = System.nanoTime()
@@ -219,7 +217,7 @@ class RecentCallsAdapter(
     private fun reportSpam() {
         numberOfReadySim(activity)
         val recentCall = getSelectedItems().firstOrNull() ?: return
-        val isEnabledForReport = iSaveDebugMode == 1 || recentCall.type == Calls.INCOMING_TYPE || recentCall.type == Calls.REJECTED_TYPE || recentCall.type == Calls.BLOCKED_TYPE
+        val isEnabledForReport = DebugFlag.isDebugMode() || recentCall.type == Calls.INCOMING_TYPE || recentCall.type == Calls.REJECTED_TYPE || recentCall.type == Calls.BLOCKED_TYPE
 //        INCOMING_TYPE   - an incoming call which the user answered.
 //        OUTGOING_TYPE   - an outgoing call which was placed by the user.
 //        MISSED_TYPE   - a call that rang without the user answering it.
@@ -230,12 +228,16 @@ class RecentCallsAdapter(
 
         if (!isEnabledForReport) return
 
-        val phoneNumber = getSelectedPhoneNumber() ?: return
-        val handleOfRecent: PhoneAccountHandle? = if (recentCall.simID in 0..1) handleActiveSimSlot[recentCall.simID] else null
-        val e164phoneNumber = toE164OrNull(phoneNumber, activity.getCallRegion(handleOfRecent)) ?: return
+//        val phoneNumber = getSelectedPhoneNumber() ?: return
+        val phoneNumber = recentCall.normalizedPhoneNumber.ifBlank { recentCall.phoneNumber }
+        val region = recentsRegion(recentCall.region, recentCall.simID, appLocaleCountryISO)
+        val e164phoneNumber = toE164OrNull(phoneNumber, region, appLocaleCountryISO) ?: ""
         val callDateTime = recentCall.startTS
+        val displayNumber = if (phoneNumber == e164phoneNumber) e164phoneNumber
+                            else if (e164phoneNumber.isNotBlank()) "$phoneNumber (E164 format:$e164phoneNumber)"
+                            else "$phoneNumber (E164 format: ?)"
 
-        SpamReportDialog.show(activity, phoneNumber, object : SpamReportDialog.SpamReportDialogCallback {
+        SpamReportDialog.show(activity, displayNumber, object : SpamReportDialog.SpamReportDialogCallback {
             override fun onConfirmed(subject: String, comment: String) {
                 val subjectForApi = if (subject == "Silent_call") "Other" else subject
                 val robocall = (subject == "Silent_call")
@@ -244,14 +246,23 @@ class RecentCallsAdapter(
         })
     }
     private fun sendSpamReport(e164phoneNumber: String, subject: String, comment: String, callDateTime: Long, robocall : Boolean) {
-        val region = ""
+        val region = "" //shválně se nuluje, protože si nejsem jist formátem, ať si to zjistí z e164phoneNumber
         val start = System.nanoTime()
-            reportSpamNumber(activity.applicationContext, e164phoneNumber, subject, robocall, comment, callDateTime, region ) { r ->
+
+        reportSpamNumber(
+            activity.applicationContext,
+            e164phoneNumber,
+            subject,
+            robocall,
+            comment,
+            callDateTime,
+            region
+        ) { r ->
             val durationMs = (System.nanoTime() - start) / 1_000_000
 
-                var sResult = r.toString().replaceFirst("SpamReportResult(", "")
-                sResult = sResult.replace(", ", "\n")
-                sResult = sResult.replace(")", "")
+            var sResult = r.toString().replaceFirst("SpamReportResult(", "")
+            sResult = sResult.replace(", ", "\n")
+            sResult = sResult.replace(")", "")
 
             val sText = (if (r.ok) "✅ OK\n" else "❌ Error\n") +
                 "\nIN:\n" +
@@ -296,7 +307,7 @@ class RecentCallsAdapter(
 
     override fun getItemKeyPosition(key: Int) = currentList.indexOfFirst { it.getItemId() == key }
 
-    override fun onActionModeCreated() {}
+    override fun onActionModeCreated() { }
 
     override fun onActionModeDestroyed() {}
 
@@ -418,7 +429,6 @@ class RecentCallsAdapter(
     private fun callContact() {
         val phoneNumber = getSelectedPhoneNumber() ?: return
         val name = getSelectedName() ?: return
-       // Toast.makeText(activity, "DEBUG2",android.widget.Toast.LENGTH_LONG)
         activity.let { act ->
             mtsGlobalAll.mtsCallRecentCall(act, getSelectedItems().first(), -2, false)
         }
@@ -436,6 +446,14 @@ class RecentCallsAdapter(
     private fun tryBlocking() = applyBlocking(getSelectedItems(), block = true)
     private fun tryUnblocking() = applyBlocking(getSelectedItems(), block = false)
 
+    // pro blokování záměrně nejdřív SIM (jako u příchozího hovoru), ne recentsRegion()
+    private fun blockingRegion(call: RecentCall): String {
+        val slot = mtsGlobalAll.iActiveSimSlotID.indexOf(call.simID)
+        return normalizeRegionOrNull(mtsGlobalAll.sActiveSimSlotCountry.getOrNull(slot))
+            ?: normalizeRegionOrNull(call.region)
+            ?: appLocaleCountryISO
+    }
+
     private fun applyBlocking(items: List<RecentCall>, block: Boolean) {
         val distinctItems = items
             .filter { it.phoneNumber.isNotBlank() }
@@ -451,12 +469,21 @@ class RecentCallsAdapter(
                 val ok = ArrayList<String>()
                 val failed = ArrayList<String>()
 
-                distinctItems.forEach { item ->
-                    val number = item.phoneNumber
-                    val success = if (block) activity.addBlockedNumber(number)
-                    else activity.deleteBlockedNumber(normalizeDigitsOnly(number))
-                    if (success) ok.add(number) else failed.add(number)
-                }
+                distinctItems
+                    .map { item ->
+                        val source = item.normalizedPhoneNumber.ifBlank { item.phoneNumber }
+                        item.phoneNumber to toE164OrNull(source, blockingRegion(item), appLocaleCountryISO)
+                    }
+                    // totéž číslo zapsané národně i s předvolbou se zpracuje jen jednou
+                    .distinctBy { (number, e164) -> e164 ?: number }
+                    .forEach { (number, e164) ->
+                        val success = when {
+                            e164 == null -> false // nelze převést, o blokaci se ani nepokoušíme
+                            block -> activity.addBlockedNumber(e164, false)
+                            else -> activity.deleteBlockedNumber(e164)
+                        }
+                        if (success) ok.add(number) else failed.add(number)
+                    }
 
                 activity.runOnUiThread {
                     finishActMode()
@@ -465,7 +492,6 @@ class RecentCallsAdapter(
             }
         }
     }
-
     private fun showResult(ok: List<String>, failed: List<String>, block: Boolean) {
         // přesně jedno číslo -> klasický toast jako u kontaktů
         if ((ok.size + failed.size == 1) || (failed.isEmpty())) {
@@ -608,6 +634,7 @@ class RecentCallsAdapter(
 
     private fun launchContactDetailsIntent(recent: RecentCall?) {
         if (recent != null) {
+            baseConfig.launchContactDetailsCount++
             activity.startContactDetailsIntentY(recent)
         }
     }
@@ -624,9 +651,6 @@ class RecentCallsAdapter(
         val highlightChanged = if (bForce) true
                                else newHighlight != this.textToHighlight
         this.textToHighlight = newHighlight
-
-        //availableSmsRecords = SmsHistoryManager.getAll(activity).toMutableList()
-//        if (mtsGlobalAll.iSaveDebugMode == 1) copyTextToClipboard(activity, "",availableSmsRecords.toString())
 
         rebuildSmsRecordMap(newItems)
 
@@ -666,13 +690,10 @@ class RecentCallsAdapter(
         val theme = activity.getPopupMenuTheme()
         val contextTheme = ContextThemeWrapper(activity, theme)
         val contact = CacheContacts.findContactByCall(call)
-        val region = when (call.simID) {
-            0 -> getFlagForRecents(call.phoneNumber, regionSim1)
-            1 -> getFlagForRecents(call.phoneNumber, regionSim2)
-            else -> getFlagForRecents(call.phoneNumber, "")
-        }
-        val isBlocked = activity.isNumberBlocked(call.phoneNumber, region = region, includeNegativeRules = false)
-        val isEnabledForReport = iSaveDebugMode == 1 || call.type == Calls.INCOMING_TYPE || call.type == Calls.REJECTED_TYPE || call.type == Calls.BLOCKED_TYPE
+        // pro blokování záměrně nejdřív SIM !!!, née recentsRegion()
+        val region = blockingRegion(call)
+        val isBlocked = activity.isNumberBlocked(call.normalizedPhoneNumber.ifBlank { call.phoneNumber }, region = region, includeNegativeRules = false)
+        val isEnabledForReport = DebugFlag.isDebugMode() || call.type == Calls.INCOMING_TYPE || call.type == Calls.REJECTED_TYPE || call.type == Calls.BLOCKED_TYPE
 
 
         PopupMenu(contextTheme, view, Gravity.END).apply {
@@ -691,7 +712,7 @@ class RecentCallsAdapter(
                 findItem(R.id.cab_copy_number).isVisible = !call.isUnknownNumber
                 findItem(R.id.cab_block_number).isVisible = isNougatPlus() && !call.isUnknownNumber && !isBlocked
                 findItem(R.id.cab_unblock_number).isVisible = isNougatPlus() && !call.isUnknownNumber && isBlocked
-                findItem(R.id.cab_check_spam).isVisible = bSpamChecking && iSaveDebugMode == 1
+                findItem(R.id.cab_check_spam).isVisible = bSpamChecking && DebugFlag.isDebugMode()
                 findItem(R.id.cab_report_spam).isVisible = isEnabledForReport && bSpamChecking && !call.isUnknownNumber && contact == null
                 findItem(R.id.cab_remove_default_sim).isVisible = false //(activity.config.getCustomSIM(selectedNumber) ?: "") != "" && !call.isUnknownNumber
             }
@@ -793,7 +814,7 @@ class RecentCallsAdapter(
             }
             show()
             if (colorizerEnabled) {
-                PopupMenuColorizer.applyBackground(iSaveDebugMode == 1,this, activity, activity.baseConfig.popupMenuBackgroundColor)
+                PopupMenuColorizer.applyBackground(DebugFlag.isDebugMode(),this, activity, activity.baseConfig.popupMenuBackgroundColor)
             }
         }
     }
@@ -815,7 +836,6 @@ class RecentCallsAdapter(
 
         private val ctx = binding.root.context
         private val res = ctx.resources
-        private val cfg = activity.config
         // Pomocné
         private val contactsHelper = SimpleContactsHelper(ctx)
 
@@ -846,8 +866,10 @@ class RecentCallsAdapter(
             //tento call nemá kontakt, takže v call.name je jen číslo
             val isNoContactCall = rawName == call.phoneNumber || rawName == call.specificNumber
 
+            val rawCountry = recentsRegion(call.region, call.simID, appLocaleCountryISO)
+
             var baseText = if (isNumberInHighlight && isNoContactCall) normalizeDigitsOnly(rawName) //neřešíme formátovaní a zachováváme pouze čísla aby se nám správně highlightoval text
-                           else if (isNoContactCall && activity.config.formatPhoneNumbers) numberForRecents(rawName, format = true)
+                           else if (isNoContactCall && formatPhoneNumbers) numberForRecents(rawName, format = true, rawCountry)
                            else rawName
 
             // specificType JE součást baseTextu → patří do highlightu, ale stejně se v něm nevyhledává... viz applysearch() ve fragmentu
@@ -857,11 +879,11 @@ class RecentCallsAdapter(
 
             val builder = SpannableStringBuilder()
 
-            val normalizedBase = baseText.normalizeString()
-            val normalizedHighlight = highlight.normalizeString()
+            // normalizace jen když se opravdu hledá
+            val normalizedHighlight = if (highlight.isEmpty()) "" else highlight.normalizeString()
 
             if (normalizedHighlight.isNotEmpty() &&
-                normalizedBase.contains(normalizedHighlight, ignoreCase = true)
+                baseText.normalizeString().contains(normalizedHighlight, ignoreCase = true)
             ) {
                 builder.append(baseText.highlightTextPart(highlight, primaryColor)
                 )
@@ -903,19 +925,8 @@ class RecentCallsAdapter(
             val missedColor = missedCallColor
             val textColorInt = textColor
             val secondaryColorInt = secondaryTextColor
+            val iconSizePx = iconSizePx
 
-            val iconSizePx: Int = when (cfg.fontSize) {
-                FONT_SIZE_SMALL ->
-                    res.getDimensionPixelSize(cz.mts.base.R.dimen.s_small_icon_size)
-                FONT_SIZE_MEDIUM ->
-                    res.getDimensionPixelSize(cz.mts.base.R.dimen.l_middle_icon_size)
-                FONT_SIZE_LARGE ->
-                    res.getDimensionPixelSize(cz.mts.base.R.dimen.xl_big_icon_size)
-                FONT_SIZE_EXTRA_LARGE ->
-                    res.getDimensionPixelSize(cz.mts.base.R.dimen.xxl_extrabig_icon_size)
-                else ->
-                    res.getDimensionPixelSize(cz.mts.base.R.dimen.xl_big_icon_size)
-            }
             binding.apply {
                 root.setupViewBackground(activity)
 
@@ -980,11 +991,13 @@ class RecentCallsAdapter(
                 }
                 itemRecentsLocation
                     .apply {
-                    val location = when (call.simID) {
-                        0 -> getFlagForRecents(call.phoneNumber, regionSim1)
-                        1 -> getFlagForRecents(call.phoneNumber, regionSim2)
-                        else -> getFlagForRecents(call.phoneNumber, "")
-                    }
+                        val location = getFlagForRecents(
+                            number = call.phoneNumber,
+                            region = recentsRegion(call.region, call.simID, appLocaleCountryISO),
+                            normalized = call.normalizedPhoneNumber,
+                            homeRegion = recentsHomeRegion(call.simID, appLocaleCountryISO)
+                        )
+
                     text = location
                     beVisibleIf(location.isNotBlank())
                     setTextColor(textColorInt)
@@ -1010,7 +1023,7 @@ class RecentCallsAdapter(
 
                 //musíme ho nastavit a poslat už tady, protože je průhledný a první vykreslení by měl jako getContactLetterIcon pozadí
                 val placeholderImage =
-                    if (iSaveDebugMode == 2) ContextCompat.getDrawable(activity.baseContext,  R.drawable.karlavatar)
+                    if (DebugFlag.isEasterEggMode()) ContextCompat.getDrawable(activity.baseContext,  R.drawable.karlavatar)
                     else if (call.isUnknownNumber) ContextCompat.getDrawable(activity.baseContext,  R.drawable.anonymousavatar)
                     else null
 

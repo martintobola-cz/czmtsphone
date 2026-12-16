@@ -3,7 +3,7 @@ package cz.mts.phone.activities
 import android.os.Bundle
 import android.view.Menu
 import cz.mts.base.extensions.*
-import cz.mts.base.helpers.*
+import cz.mts.base.helpers.NavigationIcon
 import cz.mts.phone.databinding.ActivityAdvancedSettingsBinding
 import cz.mts.base.extensions.baseConfig as config
 
@@ -59,6 +59,8 @@ class SettingsAdvancedActivity : SimpleActivity() {
             showCheckmarksOnSwitches.isChecked = config.showCheckmarksOnSwitches
             autoDismissMissedCallNotification.isChecked = config.autoDismissMissedCallNotification
             disableThirdDialogButton.isChecked = config.disableThirdDialogButton
+            searchContactsWhileDialing.isChecked = config.searchContactsWhileDialing
+            muteRingtoneOnBackground.isChecked = config.muteRingtoneOnBackground
         }
     }
 
@@ -78,6 +80,9 @@ class SettingsAdvancedActivity : SimpleActivity() {
         setupShowSmsIcon()
         setupAutoDismissMissedCallNotification()
         setupDisableThirdDialogButton()
+        setupSearchContactsWhileDialing()
+        setupMuteRingtoneOnBackground()
+
     }
 
     private fun setupShowSmsIcon() {
@@ -169,6 +174,20 @@ class SettingsAdvancedActivity : SimpleActivity() {
         binding.disableThirdDialogButtonHolder.setOnClickListener {
             binding.disableThirdDialogButton.toggle()
             config.disableThirdDialogButton = binding.disableThirdDialogButton.isChecked
+        }
+    }
+
+    private fun setupSearchContactsWhileDialing() {
+        binding.searchContactsWhileDialingHolder.setOnClickListener {
+            binding.searchContactsWhileDialing.toggle()
+            config.searchContactsWhileDialing = binding.searchContactsWhileDialing.isChecked
+        }
+    }
+
+    private fun setupMuteRingtoneOnBackground() {
+        binding.muteRingtoneOnBackgroundHolder.setOnClickListener {
+            binding.muteRingtoneOnBackground.toggle()
+            config.muteRingtoneOnBackground = binding.muteRingtoneOnBackground.isChecked
         }
     }
 }

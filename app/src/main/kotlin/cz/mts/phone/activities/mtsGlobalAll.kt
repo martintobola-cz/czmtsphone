@@ -1,5 +1,5 @@
+@file:Suppress("RemoveRedundantQualifierName")
 package cz.mts.phone.activities
-
 
 import android.content.Context
 import android.content.Intent
@@ -11,6 +11,7 @@ import android.telephony.SubscriptionManager
 import android.text.Spannable
 import android.text.SpannableStringBuilder
 import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -26,12 +27,15 @@ import androidx.core.content.ContextCompat
 import cz.mts.base.activities.BaseSimpleActivity
 import cz.mts.base.extensions.*
 import cz.mts.base.helpers.DebugFlag.iSaveDebugMode
-import cz.mts.base.helpers.PhoneNumberHelper.getCountryWithFlag
+import cz.mts.base.helpers.PhoneNumberHelper.areSamePhoneNumber
+import cz.mts.base.helpers.PhoneNumberHelper.getCountryAndDescriptionWithFlag
 import cz.mts.base.helpers.PhoneNumberHelper.normalizeDigitsOnly
+import cz.mts.base.helpers.PhoneNumberHelper.normalizeRegionOrNull
 import cz.mts.base.helpers.PhoneNumberHelper.numberForRecents
 import cz.mts.base.helpers.PhoneNumberHelper.toE164OrNull
 import cz.mts.base.helpers.SimpleContactsHelper
 import cz.mts.base.models.PhoneNumber
+import cz.mts.base.models.contacts.Contact
 import cz.mts.phone.R
 import cz.mts.phone.extensions.areMultipleSIMsAvailable
 import cz.mts.phone.extensions.getAvailableSIMCardLabels
@@ -42,15 +46,16 @@ import cz.mts.phone.models.RecentCall
 import java.text.Normalizer
 import cz.mts.base.extensions.baseConfig as config
 
-
 object mtsGlobalAll {
     @Volatile var bSimAccountsChecked : Boolean = false
     @Volatile var bShowDialog : Boolean = false
     @Volatile var bisUnknown : Boolean = false
+    @Volatile var bNameIsContact : Boolean = false
     @Volatile var sSaveNumber: String = ""
     @Volatile var sSaveFormattedNumber: String = ""
     @Volatile var sSaveName: String = ""
     @Volatile var iSaveSim : Int = 0
+    @Volatile var iSaveSimRecentBase : Int = -1   // SIM, přes kterou recent hovor probíhal (pro přepínání čísel v dialogu)
     @Volatile var iSaveSimIfForced : Int = 0
     @Volatile var sSaveNumberType : String = "" //mobil, work...
     @Volatile var sSaveCallType: String = ""  //"příchozí / odchozí ...
@@ -84,11 +89,13 @@ object mtsGlobalAll {
         sSaveFormattedNumber = ""
         sSaveName = ""
         iSaveSim = -99
+        iSaveSimRecentBase = -1
         sSaveNumberType  = "" //mobil, work...
         sSaveCallType = ""  //"příchozí / odchozí ...
         sSaveDateTime = ""
         bitmapAvatar = null
         listPhoneNumber = null
+        bNameIsContact = false
     }
 
 
@@ -133,15 +140,13 @@ object mtsGlobalAll {
                 sActiveSimSlotPhoneNumber[index] = simAccount.phoneNumber
                 iActiveSimSlotESIM[index] = simAccount.type //pokud je 1 jde o esimku
                 bActiveSimSlotSOS[index] = isEmergencyOnlyLabel(sActiveSimSlotOperator[index])
-                sActiveSimSlotCountry[index] = simAccount.countryISO
+                sActiveSimSlotCountry[index] = if (simAccount.countryISO.isBlank()) activity.getCallRegion(simAccount.handle) else simAccount.countryISO.uppercase()
                 bSimAccountsChecked = true
             }
             count++
         }
 
-        if (count == 1) bOnlyOneSimAvailable = true
-        else bOnlyOneSimAvailable = false
-
+        bOnlyOneSimAvailable = count == 1
         return count
     }
 
@@ -172,7 +177,7 @@ object mtsGlobalAll {
         context.styleDialogButtons(dialog)   // barva + tučnost tlačítek podle motivu
     }
 
-    //zde pokud v iSimSlot bude 1 nebo 2 jde o funkcionalitu "volej poslední volané číslo z dialeru" a jde o číslo SIM
+    //zde pokud v iSimLastOutgoingCall bude 1 nebo 2 jde o funkcionalitu "volej poslední volané číslo z dialeru" a jde o číslo SIM
     fun mtsSwhoDetailDialer(activity: BaseSimpleActivity, sDialText: String, bForceDialog: Boolean, iSimLastOutgoingCall: Int, onDismiss: (() -> Unit)? = null) {
 
         resetVars()
@@ -184,6 +189,8 @@ object mtsGlobalAll {
         var fakeRecentCall = RecentCall(
         id = 0,
         phoneNumber = sSaveNumber,
+        normalizedPhoneNumber = "",
+        region = "",
         name = sDialText,
         photoUri = "",
         startTS = 0L,
@@ -224,6 +231,7 @@ object mtsGlobalAll {
                 return@getCallContact
             }
             if (contact2.id.toInt() != 0) {
+                mtsGlobalAll.bNameIsContact = true
                 mtsGlobalAll.sSaveName = contact2.name
                 mtsGlobalAll.bitmapAvatar = getBitmapFromUri(activity, contact2.photoUri)
                     ?: AvatarSource.bitmap(activity, AvatarSource.Kind.FAKE) //fakeAvatar(activity, R.drawable.fakeavatar)
@@ -242,7 +250,7 @@ object mtsGlobalAll {
             }
 
             //1. vstupní bod - volání přes dialer ručně vyťukáním čísla anebo URI intentem předaným jinou aplikací
-            if (bShowDialog) mtsCallShowDialog(activity, true, true, onDismiss = { onDismiss?.invoke() })
+            if (bShowDialog) mtsCallShowDialog(activity, true, true, null, null, null, onDismiss = { onDismiss?.invoke() })
             else {
                 CallHelper.callNumber(activity, mtsGlobalAll.sSaveNumber, mtsGlobalAll.sSaveName, mtsGlobalAll.iSaveSim)
                 onDismiss?.invoke()
@@ -272,7 +280,7 @@ object mtsGlobalAll {
     //iSim = -2  měla by být dostupná pouze jedna SIM přes kterou se bude volat, resp. chceme systémovou sim default pro volání
     //iSim = 0, SIM 1
     //iSim = 1, SIM 2
-    fun mtsCallRecentCall(activity: BaseSimpleActivity, recentCall: RecentCall?, iSim: Int, bForce: Boolean, sTypCisla : String = "") {
+    fun mtsCallRecentCall(activity: BaseSimpleActivity, recentCall: RecentCall?, iSim: Int, bForce: Boolean, sTypCisla: String = "") {
 
         if (recentCall == null) return
 
@@ -282,7 +290,7 @@ object mtsGlobalAll {
         resetVars()
 
         //naplň proměnné
-        getRecentCallValues(activity, recentCall)
+        val contact = getRecentCallValues(activity, recentCall)
         var iSimFromRecent = mtsGlobalAll.iSaveSim
 
         val iDefault = getDefaultSimSlotForCalls(activity)
@@ -297,6 +305,9 @@ object mtsGlobalAll {
             bCustomSim -> simSlot
             else -> iSimFromRecent // beze změny
         }
+        // pro přepínání čísel v dialogu (stejná logika jako u kontaktů)
+        iSaveSimIfForced = if (bForceSim) iSim else 22
+        iSaveSimRecentBase = iSimFromRecent
 
         bShowDialog =
             (iDefault !in 0..1) ||
@@ -315,13 +326,14 @@ object mtsGlobalAll {
         }
 
         //2. bod volání z recents
-        if ((activity.config.showCallConfirmation) || (bShowDialog)) mtsCallShowDialog(activity, true, true)
-        else CallHelper.callNumber(activity, mtsGlobalAll.sSaveNumber, mtsGlobalAll.sSaveName, mtsGlobalAll.iSaveSim)
-    }
+        //sTypCisla není prázdné = "volej poslední číslo z dialeru" (fake recent), tam více čísel nechceme
+        val contactForPicker = if (sTypCisla.isBlank()) contact else null
+        if ((activity.config.showCallConfirmation) || (bShowDialog)) mtsCallShowDialog(activity, true, true, null, recentCall, contactForPicker)
+        else CallHelper.callNumber(activity, mtsGlobalAll.sSaveNumber, mtsGlobalAll.sSaveName, mtsGlobalAll.iSaveSim)    }
 
     fun showNumberPickerDialog(
         activity: BaseSimpleActivity?,
-        contact: cz.mts.base.models.contacts.Contact,
+        contact: Contact,
         iSim : Int,
         onDismiss: (() -> Unit)? = null) {
 
@@ -340,6 +352,7 @@ object mtsGlobalAll {
 
         //jméno je u kontaktů o řádek v mtsGlobalAll.sSaveNumber jen proto aby se to dalo v dialogu níže a nebyla tam mezera...
         mtsGlobalAll.sSaveName = contact.getNameToDisplay()
+        mtsGlobalAll.bNameIsContact = true
         mtsGlobalAll.sSaveNumberType = " " //mobil, work...
         mtsGlobalAll.sSaveNumber = " "
         mtsGlobalAll.sSaveFormattedNumber= " "
@@ -389,7 +402,7 @@ object mtsGlobalAll {
         else mtsGlobalAll.iSaveSimIfForced = 22
 
         //3. bod z kontaktů
-        if ((activity.config.showCallConfirmation) || (bShowDialog) || (count > 1))  mtsCallShowDialog(activity, true, false, onDismiss = { onDismiss?.invoke() })
+        if ((activity.config.showCallConfirmation) || (bShowDialog) || (count > 1))  mtsCallShowDialog(activity, true, false, null, null, contact,  onDismiss = { onDismiss?.invoke() })
         else {
             CallHelper.callNumber(activity, mtsGlobalAll.sSaveNumber, mtsGlobalAll.sSaveName, mtsGlobalAll.iSaveSim)
             onDismiss?.invoke()
@@ -399,435 +412,479 @@ object mtsGlobalAll {
   fun mtsCallShowDialog(
       activity: BaseSimpleActivity,
       bDoCall: Boolean,  //false = zobrazení detailu hovoru
-      bDialogType: Boolean, //true jde o volání z recent hovorů; false jdeme z kontaktů
-      viewX: View? = null,
-      recent : RecentCall? = null,
+      bDialogShowInfoOnly: Boolean, //true jde o volání z recent hovorů; false jdeme z kontaktů
+      viewX: View? = null, //pokud není null, jde se z ShowGroupedCallsDialog (nechceme volat, ale jen ukázat detaily hovoru)
+      recent : RecentCall? = null,  //čte se jen pokud bDoCall == false
+      contact : Contact? = null,
       onDismiss: (() -> Unit)? = null) {
 
-        val iAvailableSimCount = numberOfReadySim(activity) //aby se vyplnily globální proměnné
-        val bShakeOn = activity.config.shakeEffectConfirmingCall
-        val bEvasControlMode = (iAvailableSimCount > 1) && (!bShakeOn)
-        val formatPhoneNumbers = activity.config.formatPhoneNumbers
-        val iProperBackgroundColor = activity.getProperBackgroundColor()
-        val iProperPrimaryColor = activity.getProperPrimaryColor()
-        val iProperTextColor = activity.getProperTextColor()
-        val iProperTextColorSecondary = iProperTextColor.adjustAlpha(0.4f)
+      val iAvailableSimCount = numberOfReadySim(activity) //aby se vyplnily globální proměnné
+      val bShakeOn = activity.config.shakeEffectConfirmingCall
+      val bEvasControlMode = (iAvailableSimCount > 1) && (!bShakeOn)
+      val formatPhoneNumbers = activity.config.formatPhoneNumbers
+//        val iProperBackgroundColor = activity.getProperBackgroundColor()
+      val iProperPrimaryColor = activity.getProperPrimaryColor()
+      val iProperTextColor = activity.getProperTextColor()
+      val iProperTextColorSecondary = iProperTextColor.adjustAlpha(0.4f)
 
-        try {(viewX?.parent as? ViewGroup)?.removeView(viewX) //pokud je viewX už někde připojený tak se odpojí dřív, než ho předáme dialogu
-        } catch (_: Exception) { }
+      try {(viewX?.parent as? ViewGroup)?.removeView(viewX) //pokud je viewX už někde připojený tak se odpojí dřív, než ho předáme dialogu
+      } catch (_: Exception) { }
 
-        val view = if (viewX == null) LayoutInflater.from(activity).inflate(R.layout.dialog_do_call, null)
-                   else viewX
-        val spamrating = view.findViewById<TextView>(R.id.spamRate)
-        val country = view.findViewById<TextView>(R.id.country)
-            country.setTextColor(iProperTextColor)
-        val photo = view.findViewById<ImageView>(R.id.photo)
-        val phoneNumber = view.findViewById<TextView>(R.id.phoneNumber)
-            phoneNumber.setTextColor(iProperTextColor)
-        val specificType = view.findViewById<TextView>(R.id.specificType)
-            specificType.setTextColor(iProperPrimaryColor)
-        val name = view.findViewById<TextView>(R.id.name)
-            name.setTextColor(iProperTextColor)
-        val simInfo = view.findViewById<TextView>(R.id.sim1Info)
-            simInfo.setTextColor(iProperTextColor)
-        val sim2Info = view.findViewById<TextView>(R.id.sim2Info)
-            sim2Info.setTextColor(iProperTextColor)
-        val simIcon = view.findViewById<ImageView>(R.id.sim1Icon)
-        val simIconTwo = view.findViewById<ImageView>(R.id.sim2Icon)
-        val simIconCustom = view.findViewById<ImageView>(R.id.simIconCustom)
-        val pinSaveSim = view.findViewById<TextView>(R.id.pinIcon)
-            pinSaveSim.setTextColor(iProperTextColor)
-        val spacerBeforeSim1 = view.findViewById<View>(R.id.spacerBeforeSim1)
-        simIcon.visibility = View.VISIBLE
-        specificType.visibility = View.VISIBLE
-        spamrating.visibility = View.GONE
+      val view = if (viewX == null) LayoutInflater.from(activity).inflate(R.layout.dialog_do_call, null)
+      else viewX
+      val spamrating = view.findViewById<TextView>(R.id.spamRate)
+      val country = view.findViewById<TextView>(R.id.country)
+      country.setTextColor(iProperTextColor)
+      val photo = view.findViewById<ImageView>(R.id.photo)
+      val phoneNumber = view.findViewById<TextView>(R.id.phoneNumber)
+      phoneNumber.setTextColor(iProperTextColor)
+      val specificType = view.findViewById<TextView>(R.id.specificType)
+      specificType.setTextColor(iProperPrimaryColor)
+      // tučnost typu čísla podle stejného nastavení jako tlačítka dialogů
+      specificType.setTypeface(specificType.typeface, if (activity.config.boldDialogButtons) Typeface.BOLD else Typeface.NORMAL)
+      val name = view.findViewById<TextView>(R.id.name)
+      name.setTextColor(iProperTextColor)
+      val simInfo = view.findViewById<TextView>(R.id.sim1Info)
+      simInfo.setTextColor(iProperTextColor)
+      val sim2Info = view.findViewById<TextView>(R.id.sim2Info)
+      sim2Info.setTextColor(iProperTextColor)
+      val simIcon = view.findViewById<ImageView>(R.id.sim1Icon)
+      val simIconTwo = view.findViewById<ImageView>(R.id.sim2Icon)
+      val simIconCustom = view.findViewById<ImageView>(R.id.simIconCustom)
+      val pinSaveSim = view.findViewById<TextView>(R.id.pinIcon)
+      pinSaveSim.setTextColor(iProperTextColor)
+      val spacerBeforeSim1 = view.findViewById<View>(R.id.spacerBeforeSim1)
+      simIcon.visibility = View.VISIBLE
+      specificType.visibility = View.VISIBLE
+      spamrating.visibility = View.GONE
+      var e164phoneNumber = ""
+      var handleOfRecent: PhoneAccountHandle? = null
+      var contactRecent: Contact? = null
+      var nameRecent = ""
 
       val iAccentColor = iProperTextColor
 
-        var bOnlyOne = false
+      var bOnlyOne = false
 
-        // u kontaktů musíme vyplnit správné čísla pro výběr pokud jich je více
-        if (!bDialogType) {
-            mtsGlobalAll.sSaveFormattedNumber = listPhoneNumber
-                    ?.filterNotNull() // vyhodí null položky
-                    ?.joinToString(separator = "\n") { phone ->
-                        val number = phone.value  //normalizedNumber ?: ""
-                        val formatted = numberForRecents(number, formatPhoneNumbers)
-                        val label = activity.getPhoneNumberTypeText(phone.type, phone.label).lowercase()
-                        "$formatted ($label)"
-                    }
-                    ?: ""
+      val recentNumber = mtsGlobalAll.sSaveNumber
+      // recent uloženého kontaktu s víc čísly -> všechna čísla jako u kontaktů
+      val recentNumbers: List<PhoneNumber>? =
+          if (bDialogShowInfoOnly && bDoCall && !bisUnknown && contact != null && contact.phoneNumbers.size > 1)
+              contact.phoneNumbers.sortedWith(compareByDescending<PhoneNumber> { it.isPrimary }.thenBy { it.dataId })
+          else null
+      val bRecentPicker = recentNumbers != null
+      val numbersForList: List<PhoneNumber>? = if (bRecentPicker) recentNumbers else listPhoneNumber
 
-            mtsGlobalAll.sSaveNumberType = ""
+      // u kontaktů musíme vyplnit správné čísla pro výběr pokud jich je více
+      if (!bDialogShowInfoOnly || bRecentPicker) {
+          val contactsRegion = activity.appLocaleCountry()  //getCallRegion()  // země SIM, jinak jazyk aplikace
 
-            val phoneListContainer = LinearLayout(activity).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(0, 8, 0, 8)
-            }
+          val phoneListContainer = LinearLayout(activity).apply {
+              orientation = LinearLayout.VERTICAL
+              setPadding(0, 8, 0, 8)
+          }
 
-            val phoneList = listPhoneNumber
-                ?.filterNotNull()
-                ?.map {
-                    val number = it.value
-                    val formatted = numberForRecents(number,  formatPhoneNumbers)
-                    val label = activity.getPhoneNumberTypeText(it.type, it.label).lowercase()
-                    formatted to label
-                } ?: emptyList()
+          // Triple = (surové číslo z kontaktu, formátované pro zobrazení, typ čísla)
+          val phoneList = numbersForList
+              ?.filterNotNull()
+              ?.map {
+                  Triple(
+                      it.value,
+                      numberForRecents(it.value, formatPhoneNumbers, contactsRegion),
+                      activity.getPhoneNumberTypeText(it.type, it.label).lowercase()
+                  )
+              } ?: emptyList()
 
-            // Ulož formátovaná čísla pro pozdější použití
-            mtsGlobalAll.sSaveFormattedNumber = phoneList.joinToString("\n") { (formatted, label) ->
-                "$formatted ($label)"
-            }
+          // předvybrané číslo: u recentu to, ze kterého hovor je; u kontaktů první
+          val selectedIndex = if (bRecentPicker)
+              phoneList.indexOfFirst { areSamePhoneNumber(it.first, recentNumber) }.coerceAtLeast(0)
+          else 0
 
-            // Nastav výchozí hodnoty
-            if (phoneList.isNotEmpty()) {
-                mtsGlobalAll.sSaveNumber = phoneList[0].first
-                mtsGlobalAll.sSaveNumberType = phoneList[0].second
-            } else {
-                mtsGlobalAll.sSaveNumber = ""
-                mtsGlobalAll.sSaveNumberType = ""
-            }
+          //toto se u kontaktů již nepoužívá, ale ponechám zde
+          mtsGlobalAll.sSaveFormattedNumber = phoneList.joinToString("\n") { (_, formatted, label) ->
+              "$formatted ($label)"
+          }
 
-            // vytvoř TextView pro každé číslo
-            val showEmoji = phoneList.size > 1
+          // Nastav výchozí hodnoty
+          if (phoneList.isNotEmpty()) {
+              mtsGlobalAll.sSaveNumber = phoneList[selectedIndex].first      // surové číslo
+              mtsGlobalAll.sSaveNumberType = phoneList[selectedIndex].third  // typ
+          } else {
+              mtsGlobalAll.sSaveNumber = ""
+              mtsGlobalAll.sSaveNumberType = ""
+          }
 
-            phoneList.forEachIndexed { index, (formatted, label) ->
-                val numberView = TextView(activity).apply {
-                    text = makePhoneText(formatted, index == 0, iAccentColor, showEmoji)
-                    textSize = 20f
-                    setPadding(0, 12, 0, 12)
-                    gravity = Gravity.START
-                    setTextColor(iAccentColor)
-                    setTypeface(null, if (index == 0) Typeface.BOLD else Typeface.NORMAL)
-                }
+          val showEmoji = phoneList.size > 1
 
-                numberView.setOnClickListener {
-                    // reset všech ostatních
-                    for (i in 0 until phoneListContainer.childCount) {
-                        val child = phoneListContainer.getChildAt(i) as TextView
-                        val (childFormatted, _) = phoneList[i]
-                        child.text = makePhoneText(childFormatted, false, iAccentColor, showEmoji)
-                        child.setTypeface(null, Typeface.NORMAL)
-                    }
+          phoneList.forEachIndexed { index, (raw, formatted, label) ->
+              val numberView = TextView(activity).apply {
+                  text = makePhoneText(formatted, index == selectedIndex, iProperPrimaryColor, showEmoji)
+                  textSize = 20f
+                  setPadding(0, 12, 0, 12)
+                  gravity = Gravity.START
+                  setTextColor(iAccentColor)
+                  setTypeface(null, if (index == selectedIndex) Typeface.BOLD else Typeface.NORMAL)
+              }
 
-                    // zvýrazni vybraný
-                    numberView.text = makePhoneText(formatted, true, iAccentColor, showEmoji)
-                    numberView.setTypeface(null, Typeface.BOLD)
+              numberView.setOnClickListener {
+                  // reset všech ostatních
+                  for (i in 0 until phoneListContainer.childCount) {
+                      val child = phoneListContainer.getChildAt(i) as TextView
+                      val (_, childFormatted, _) = phoneList[i]          // bylo: val (childFormatted, _)
+                      child.text = makePhoneText(childFormatted, false, iProperPrimaryColor, showEmoji)
+                      child.setTypeface(null, Typeface.NORMAL)
+                  }
 
-                    // ulož výběr
-                    mtsGlobalAll.sSaveNumber = formatted
-                    mtsGlobalAll.sSaveNumberType = label
-                    specificType.text = label
+                  // zvýrazni vybraný
+                  numberView.text = makePhoneText(formatted, true, iProperPrimaryColor, showEmoji)
+                  numberView.setTypeface(null, Typeface.BOLD)
 
-                    //musí se překreslit i custom SIMky !!!!!!!!
-                    pinSaveSim.text = "📌 "
-                    val simSlot = checkCustomSimMts(activity, mtsGlobalAll.sSaveNumber)
-                    val bForceSim = (iSaveSimIfForced in 0..1)
-                    val bCustomSim = (simSlot in 0..1)
+                  // ulož výběr
+                  mtsGlobalAll.sSaveNumber = raw
+                  mtsGlobalAll.sSaveNumberType = label
+                  specificType.text = label
 
-                    iSaveSim = when {
-                        bForceSim -> iSaveSimIfForced
-                        bCustomSim -> simSlot
-                        else -> getDefaultSimSlotForCalls(activity) //může vrátit 22 i -1
-                    }
+                  //musí se překreslit i custom SIMky !!!!!!!!
+                  pinSaveSim.text = "📌 "
+                  val simSlot = checkCustomSimMts(activity, mtsGlobalAll.sSaveNumber)
+                  val bForceSim = (iSaveSimIfForced in 0..1)
+                  val bCustomSim = (simSlot in 0..1)
 
-                    if (bCustomSim) {
-                        drawSim(simIconCustom, null,  simSlot, iProperTextColor, false)
-                        if (areMultipleSIMsAvailable) simIconCustom.visibility = View.VISIBLE
-                    } else simIconCustom.visibility = View.GONE
+                  iSaveSim = when {
+                      bForceSim -> iSaveSimIfForced
+                      bCustomSim -> simSlot
+                      bRecentPicker && iSaveSimRecentBase in 0..1 -> iSaveSimRecentBase   // SIM původního recentu
+                      else -> getDefaultSimSlotForCalls(activity) //může vrátit 22 i -1
+                  }
 
-                    setHelpTextForCall(activity)
-                    //if (iSaveSim == 22) iSaveSim = iActiveSimSlot.indexOf(1) //to udělá i setHelpTextForCall
+                  if (bCustomSim) {
+                      drawSim(simIconCustom, null,  simSlot, iProperTextColor, false)
+                      if (areMultipleSIMsAvailable) simIconCustom.visibility = View.VISIBLE
+                  } else simIconCustom.visibility = View.GONE
 
-                    if (bEvasControlMode) {
-                        //pouze změnit font podle iSaveSim čím zvýrazníme default sim, přes kterou by se mělo volat
-                        if (iSaveSim <= 0) {
-                            simInfo.setTextColor(iProperTextColor)
-                            sim2Info.setTextColor(iProperTextColorSecondary)
-                        } else {
-                            simInfo.setTextColor(iProperTextColorSecondary)
-                            sim2Info.setTextColor(iProperTextColor)
-                        }
-                    } else {
-                        drawSim(simIcon, simInfo, mtsGlobalAll.iSaveSim, iProperTextColor, true)
-                    }
-                }
+                  setHelpTextForCall(activity)
+                  //if (iSaveSim == 22) iSaveSim = iActiveSimSlot.indexOf(1) //to udělá i setHelpTextForCall
 
-                phoneListContainer.post {
-                    if (!bOnlyOne) {
-                        val firstChild = phoneListContainer.getChildAt(0)
-                        firstChild?.performClick()
-                        bOnlyOne = true
-                    }
-                }
+                  if (bEvasControlMode) {
+                      //pouze změnit font podle iSaveSim čím zvýrazníme default sim, přes kterou by se mělo volat
+                      if (iSaveSim <= 0) {
+                          simInfo.setTextColor(iProperTextColor)
+                          sim2Info.setTextColor(iProperTextColorSecondary)
+                      } else {
+                          simInfo.setTextColor(iProperTextColorSecondary)
+                          sim2Info.setTextColor(iProperTextColor)
+                      }
+                  } else {
+                      drawSim(simIcon, simInfo, mtsGlobalAll.iSaveSim, iProperTextColor, true)
+                  }
+              }
 
-                phoneListContainer.addView(numberView)
-            }
+              phoneListContainer.post {
+                  if (!bOnlyOne) {
+                      phoneListContainer.getChildAt(selectedIndex)?.performClick()
+                      bOnlyOne = true
+                  }
+              }
 
-            // nahradíme původní TextView kontejnerem
-            val parent = phoneNumber.parent as ViewGroup
-            val index = parent.indexOfChild(phoneNumber)
-            parent.removeView(phoneNumber)
-            parent.addView(phoneListContainer, index)
-        } else { //jdeme zde z recents
-            phoneNumber.text = mtsGlobalAll.sSaveFormattedNumber
-            phoneNumber.setTypeface(null, Typeface.BOLD)
-        }
+              phoneListContainer.addView(numberView)
+          }
 
-
-        name.text = mtsGlobalAll.sSaveName
-        //10 kliknutí zapne DEBUG mód, ve kterém se nebude volat, ale ukazovat jen dialog s infem
-        var clickCount = 0
-        var lastClickTime = 0L
-        name.setOnClickListener {
-            val currentTime = System.currentTimeMillis()
-            // Pokud mezi kliknutími uplyne víc než 1,5 sekundy → resetuj čítač
-            if (currentTime - lastClickTime > 1500) {
-                clickCount = 0
-            }
-            clickCount++
-            lastClickTime = currentTime
-            if (clickCount >= 10) {
-                clickCount = 0 // reset po splnění
-               // if (iSaveDebugMode != 0) iSaveDebugMode = 0
-               // else iSaveDebugMode = 1
-                if (mtsGlobalAll.sSaveName.lowercase().indexOf("karel") > -1) {
-                    activity.config.apply {
-                        themeIdSaved = 9
-                        textColor = Color.parseColor("#000000")
-                        backgroundColor = Color.parseColor("#FED900")
-                        primaryColor = Color.parseColor("#106D1F")
-                        accentColor = Color.parseColor("#106D1F")
-                        navBarColor = Color.parseColor("#106D1F")
-                    }
-                    iSaveDebugMode = 2
-                    Toast.makeText(activity, "Debug mode \uD83C\uDF35Karel :)" + iSaveDebugMode.toString(), Toast.LENGTH_SHORT).show()
-                    activity.config.easterEggMode = true
-                    activity.finish()
-                }
-              //  Toast.makeText(activity, "Debug mode \uD83C\uDF35Karel :)" + iSaveDebugMode.toString(), Toast.LENGTH_SHORT).show()
-              //  if (iSaveDebugMode == 2) activity.finish()
-            }
-        }
+          // nahradíme původní TextView kontejnerem
+          val parent = phoneNumber.parent as ViewGroup
+          val index = parent.indexOfChild(phoneNumber)
+          parent.removeView(phoneNumber)
+          parent.addView(phoneListContainer, index)
+      } else { //jdeme zde z recents
+          phoneNumber.text = mtsGlobalAll.sSaveFormattedNumber
+          phoneNumber.setTypeface(null, Typeface.BOLD)
+      }
 
 
-        specificType.text = mtsGlobalAll.sSaveNumberType
-        sim2Info.setTypeface(null, Typeface.NORMAL)
-        if (bDoCall) {
-            country.text = ""
-            country.visibility = View.GONE
-
-            if (bEvasControlMode) {  //nechceme animaci a máme více símek
-                simIconTwo.visibility = View.VISIBLE
-                spacerBeforeSim1.visibility = View.VISIBLE
-                val areOperatorSame = sActiveSimSlotOperator[0] == sActiveSimSlotOperator[1]
-                setHelpTextForCall(activity, 0, areOperatorSame)
-                drawSim(simIcon, simInfo,  0, iProperTextColor, true)
-                setHelpTextForCall(activity, 1, areOperatorSame)
-                drawSim(simIconTwo, sim2Info,  1, iProperTextColor, true)
-                if (iSaveSim <= 0) {
-                    simInfo.setTextColor(iProperTextColor)
-                    sim2Info.setTextColor(iProperTextColorSecondary)
-                } else {
-                    simInfo.setTextColor(iProperTextColorSecondary)
-                    sim2Info.setTextColor(iProperTextColor)
-                }
-            } else {
-                drawSim(simIcon, simInfo,  mtsGlobalAll.iSaveSim,iProperTextColor, true)
-                simIconTwo.visibility = View.GONE
-                val callNowText = activity.config.callNowMtsText
-                sim2Info.text = if (callNowText.isNotBlank() && bShakeOn) "\n   " + callNowText.replace("\n", "   \n   ") + "\n   "
-                                else if (callNowText.isNotBlank() && !bShakeOn) callNowText
-                                else if (bShakeOn) "\n   " + activity.getString(R.string.call_now_mts_a) + "   \n   " + activity.getString(R.string.call_now_mts_b) + "   \n   \u260E\n     "
-                                else activity.getString(R.string.call_now_mts_a) + " " + activity.getString(R.string.call_now_mts_b) + " \u260E "
-                sim2Info.setTypeface(null, Typeface.BOLD)
-                sim2Info.setTextColor(specificType.textColors)
-                if (bShakeOn) sim2Info.startAnimation(AnimationUtils.loadAnimation(activity, R.anim.shake_pulse_animation))
-            }
-        } else { //info o hovoru (nechceme volat)
-            simIcon.visibility = View.GONE
-            simIconTwo.visibility = View.GONE
-            sim2Info.text = ""
-            country.visibility = View.VISIBLE
-            val handleOfRecent: PhoneAccountHandle? = if (mtsGlobalAll.iSaveSim in 0..1) handleActiveSimSlot[mtsGlobalAll.iSaveSim] else null
-            val region = activity.getCallRegion(handleOfRecent)
-            country.text = getCountryWithFlag(mtsGlobalAll.sSaveNumber, region)
-            drawSim(simIcon, simInfo,  mtsGlobalAll.iSaveSim,iProperTextColor, false)
-
-            //neuložené číslo, nevyskytující se v kontaktech
-            if (mtsGlobalAll.sSaveNumberType == activity.getString(R.string.number_type2_mts)) {
-                val number = normalizeDigitsOnly(mtsGlobalAll.sSaveNumber)
-                val e164phoneNumber = toE164OrNull(number, region) ?: ""
-                getCallFilterInfo(activity.applicationContext, number, e164phoneNumber, region) { result ->
-                    if (result != null) {
-                        val sSpamPin = checkNumberForRating(result, mtsGlobalAll.sSaveNumber, true)
-                        if (spamrating.isAttachedToWindow) {
-                            spamrating.text = sSpamPin.text
-                            spamrating.visibility = View.VISIBLE
-                            spamrating.setOnClickListener {
-                                FakeActivity.start(activity, mtsGlobalAll.sSaveNumber, sSpamPin.spamCheckSource)
-                            }
-                        }
-                    }
-                }
-            }
-        }
+      name.text = mtsGlobalAll.sSaveName
+      //10 kliknutí zapne DEBUG mód, ve kterém se nebude volat, ale ukazovat jen dialog s infem
+      var clickCount = 0
+      var lastClickTime = 0L
+      name.setOnClickListener {
+          val currentTime = System.currentTimeMillis()
+          // Pokud mezi kliknutími uplyne víc než 1,5 sekundy → resetuj čítač
+          if (currentTime - lastClickTime > 1500) {
+              clickCount = 0
+          }
+          clickCount++
+          lastClickTime = currentTime
+          if (clickCount >= 10) {
+              clickCount = 0 // reset po splnění
+              if (mtsGlobalAll.sSaveName.lowercase().indexOf("karel") > -1) {
+                  activity.config.apply {
+                      themeIdSaved = 9
+                      textColor = Color.parseColor("#000000")
+                      backgroundColor = Color.parseColor("#FED900")
+                      primaryColor = Color.parseColor("#106D1F")
+                      accentColor = Color.parseColor("#106D1F")
+                      navBarColor = Color.parseColor("#106D1F")
+                  }
+                  iSaveDebugMode = 2
+                  Toast.makeText(activity, "Debug mode \uD83C\uDF35Karel :)$iSaveDebugMode", Toast.LENGTH_SHORT).show()
+                  activity.config.easterEggMode = true
+                  activity.finish()
+              }
+          }
+      }
 
 
-        if (!sSaveFormattedNumber.equals(sSaveName)) name.setTypeface(null, Typeface.BOLD)
-        else name.setTypeface(null, Typeface.NORMAL)
+      specificType.text = mtsGlobalAll.sSaveNumberType
+      sim2Info.setTypeface(null, Typeface.NORMAL)
+      if (bDoCall) {
+          country.text = ""
+          country.visibility = View.GONE
 
-        val titleView = TextView(activity).apply {
-            text = " "
-            setTextColor(iAccentColor)
-        //    setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-            gravity = Gravity.LEFT
-        //    setPadding(0, 40, 0, 20)  // uprav padding, aby byl symetrický
-            //setTypeface(null, Typeface.BOLD)
-            //setPadding(52, 49, 0, 20)
-        }
+          if (bEvasControlMode) {  //nechceme animaci a máme více símek
+              simIconTwo.visibility = View.VISIBLE
+              spacerBeforeSim1.visibility = View.VISIBLE
+              val areOperatorSame = sActiveSimSlotOperator[0] == sActiveSimSlotOperator[1]
+              setHelpTextForCall(activity, 0, areOperatorSame)
+              drawSim(simIcon, simInfo,  0, iProperTextColor, true)
+              setHelpTextForCall(activity, 1, areOperatorSame)
+              drawSim(simIconTwo, sim2Info,  1, iProperTextColor, true)
+              if (iSaveSim <= 0) {
+                  simInfo.setTextColor(iProperTextColor)
+                  sim2Info.setTextColor(iProperTextColorSecondary)
+              } else {
+                  simInfo.setTextColor(iProperTextColorSecondary)
+                  sim2Info.setTextColor(iProperTextColor)
+              }
+          } else {
+              drawSim(simIcon, simInfo,  mtsGlobalAll.iSaveSim,iProperTextColor, true)
+              simIconTwo.visibility = View.GONE
+              val callNowText = activity.config.callNowMtsText
+              sim2Info.text = if (callNowText.isNotBlank() && bShakeOn) "\n   " + callNowText.replace("\n", "   \n   ") + "\n   "
+              else if (callNowText.isNotBlank() && !bShakeOn) callNowText
+              else if (bShakeOn) "\n   " + activity.getString(R.string.call_now_mts_a) + "   \n   " + activity.getString(R.string.call_now_mts_b) + "   \n   \u260E\n     "
+              else activity.getString(R.string.call_now_mts_a) + " " + activity.getString(R.string.call_now_mts_b) + " \u260E "
+              sim2Info.setTypeface(null, Typeface.BOLD)
+              sim2Info.setTextColor(specificType.textColors)
+              if (bShakeOn) sim2Info.startAnimation(AnimationUtils.loadAnimation(activity, R.anim.shake_pulse_animation))
+          }
+      } else { //info o hovoru (nechceme volat)
+          simIcon.visibility = View.GONE
+          simIconTwo.visibility = View.GONE
+          sim2Info.text = ""
+          country.visibility = View.VISIBLE
 
-        val dialog: AlertDialog = if (bDoCall) {
-            AlertDialog.Builder(activity)
-                 //   .setCustomTitle(titleView) //title nepoužíváme dělal nám jen mezeru
-                    .setView(view)
-                    .setPositiveButton(R.string.dialog_back) { dialog, _ -> resetVars() }
-                    .setNeutralButton(R.string.dialog_sms) { dialog, _ -> sendSMS(activity, mtsGlobalAll.sSaveNumber) }
-                    .create()
-            } else if (!activity.config.disableThirdDialogButton) {
-                AlertDialog.Builder(activity)
-                    .setView(view)
-                    .setPositiveButton(R.string.dialog_close) { dialog, _ -> resetVars() }
-                    .setNeutralButton(R.string.dialog_sms) { dialog, _ -> sendSMS(activity, mtsGlobalAll.sSaveNumber) }
-                    .setNegativeButton(R.string.dialog_call) {dialog, _ -> mtsCallRecentCall(activity, recent, -2, false)}
-                    .create()
-            } else {
-                AlertDialog.Builder(activity)
-                    .setView(view)
-                    .setPositiveButton(R.string.dialog_close) { dialog, _ -> resetVars() }
-                    .setNeutralButton(R.string.dialog_sms) { dialog, _ -> sendSMS(activity, mtsGlobalAll.sSaveNumber) }
-                    .create()
-        }
+          val isRecentNull = recent == null
+          val rawNumber = if (isRecentNull) normalizeDigitsOnly(mtsGlobalAll.sSaveNumber)
+          else normalizeDigitsOnly(recent.normalizedPhoneNumber.ifBlank { recent.phoneNumber })
 
-        dialog.show()
-        activity.styleDialog(dialog)
+          val rawCountry = if (!isRecentNull) recentsRegion(recent.region, recent.simID, activity.appLocaleCountry())
+          else normalizeRegionOrNull(sActiveSimSlotCountry.getOrNull(iSaveSim)) ?: activity.appLocaleCountry()
 
-        val negativeButton = dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
-        val neutralButton = dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
+          //val rawCountry = if (!isRecentNull && recent.region.isNotBlank()) recent.region
+          //                 else if (mtsGlobalAll.iSaveSim == 0) mtsGlobalAll.sActiveSimSlotCountry[0]
+          //                 else if (mtsGlobalAll.iSaveSim == 1) mtsGlobalAll.sActiveSimSlotCountry[1]
+          //                 else activity.appLocaleCountry()
 
-        if (bisUnknown) {
-            neutralButton?.visibility = View.GONE  // SMS
-            negativeButton?.visibility = View.GONE // Call
-        }
+          country.text = getCountryAndDescriptionWithFlag(rawNumber, rawCountry, activity.appLocale())
+          drawSim(simIcon, simInfo,  mtsGlobalAll.iSaveSim,iProperTextColor, false)
 
-        //předání infa
-        var dismissed = false
-        dialog.setOnDismissListener {
-           if (dismissed) return@setOnDismissListener
-           dismissed = true
-           onDismiss?.invoke()
-        }
+          contactRecent = if (!isRecentNull) CacheContacts.findContactByCall(recent)
+          else null
 
-        if (areMultipleSIMsAvailable) {
-            pinSaveSim.visibility = View.VISIBLE
-            pinSaveSim.text = "📌 "
-            val simSlot = checkCustomSimMts(activity, mtsGlobalAll.sSaveNumber)
-            if ((simSlot == 0) || (simSlot == 1)) {
-                drawSim(simIconCustom, null,  simSlot, iProperTextColor, false)
-                simIconCustom.visibility = View.VISIBLE
-            } else {
-                simIconCustom.visibility = View.GONE
-            }
+          nameRecent = if (!isRecentNull) recent.name
+          else " "
 
-            pinSaveSim.setOnClickListener {
-                val simSlot = checkCustomSimMts(activity, mtsGlobalAll.sSaveNumber)
-                //zatím není nic přiřazeno
-                if (simSlot == -4) {
-                    if (iAvailableSimCount > 0 && (iSaveSim in 0..1)) {
-                        saveCustomSimMts(activity, mtsGlobalAll.sSaveNumber, mtsGlobalAll.iSaveSim)
-                        simIconCustom.visibility = View.VISIBLE
-                    }
-                } else {
-                    removeCustomSimMts(activity, mtsGlobalAll.sSaveNumber)
-                    simIconCustom.visibility = View.GONE
-                }
-                drawSim(simIconCustom, null,  mtsGlobalAll.iSaveSim, iProperTextColor, false)
-            }
-        } //if (areMultipleSIMsAvailable)
-        else pinSaveSim.visibility = View.GONE
+          //neuložené číslo, nevyskytující se v kontaktech
+          if (mtsGlobalAll.sSaveNumberType == activity.getString(R.string.number_type2_mts)) {
+              spamrating.visibility = View.VISIBLE
+              spamrating.text = "∴" //signál, že se zde testuje na spam
+              spamrating.setTextColor(iProperPrimaryColor)
+              e164phoneNumber = toE164OrNull(rawNumber, rawCountry, activity.appLocaleCountry()) ?: ""
+              handleOfRecent = if (mtsGlobalAll.iSaveSim in 0..1) handleActiveSimSlot[mtsGlobalAll.iSaveSim] else null
+              getCallFilterInfo(activity.applicationContext, rawNumber, e164phoneNumber, rawCountry) { result ->
+                  if (result != null) {
+                      val sSpamPin = checkNumberForRating(result, mtsGlobalAll.sSaveNumber, true)
+                      if (spamrating.isAttachedToWindow) {
+                          if (sSpamPin.text.isNotBlank()) spamrating.text = sSpamPin.text
+                          if (sSpamPin.isSpam) specificType.text = activity.getString(R.string.is_spam_call).lowercase(activity.appLocale())
+                          spamrating.setOnClickListener {
+                              if (sSpamPin.spamCheckSource == -999) activity.toast(result.error, Toast.LENGTH_LONG)
+                              else if (spamrating.text == "∴") activity.toast("Spamcheck is enabled")
+                              else FakeActivity.start(activity, mtsGlobalAll.sSaveNumber, sSpamPin.spamCheckSource)
+                          }
+                      }
+                  }
+              }
+          }
+      }
 
-        //pokud nezobrazujeme detail hovoru ale chceme volat (je jedno jestli z recent nebo kontaktů)
-        //pak umožníme přepínat SIMku, ale jen tehdy jsou-li dostupné
-        simInfo.setOnClickListener {
-            if (bEvasControlMode) {
-               // klik znamená volání z SIM1 a né přepínání SIMek
-                dialog.dismiss()
-                CallHelper.callNumber(activity, mtsGlobalAll.sSaveNumber, mtsGlobalAll.sSaveName, 0)
-            }
-            else if ((bDoCall) && (iActiveSimSlot[0] == 1) && (iActiveSimSlot[1] == 1)) {
-                    if (mtsGlobalAll.iSaveSim == 0) mtsGlobalAll.iSaveSim = 1
-                    else mtsGlobalAll.iSaveSim = 0
-                    setHelpTextForCall(activity)
-                    drawSim(simIcon, simInfo,  mtsGlobalAll.iSaveSim, iProperTextColor, true)
-            }
-        }
 
-        simIcon.setOnClickListener {
-            if (bEvasControlMode) {
-                //pokud je nějaká SIM uložena tak ji odstraníme bez toastu a pinSaveSim.performClick() se postará o uložení a překreslení nové
-                if (checkCustomSimMts(activity, mtsGlobalAll.sSaveNumber) != -4)
-                    removeCustomSimMts(activity, mtsGlobalAll.sSaveNumber, false)
-                iSaveSim = 0
-                pinSaveSim.performClick()
-            }
-            else simInfo.performClick()
-        }
+      name.setTypeface(null, if (bNameIsContact || bisUnknown) Typeface.BOLD else Typeface.NORMAL)
 
-        sim2Info.setOnClickListener {
-            if (bEvasControlMode) {
-                // klik znamená volání z druhé simky v bEvasControlMode
-                dialog.dismiss()
-                CallHelper.callNumber(activity, mtsGlobalAll.sSaveNumber, mtsGlobalAll.sSaveName, 1)
-            } else {
-                dialog.dismiss()
-                //pokud není žádná aktivní SIM tak pouze zde je v iSaveSim -1
-                CallHelper.callNumber(activity, mtsGlobalAll.sSaveNumber, mtsGlobalAll.sSaveName, mtsGlobalAll.iSaveSim)
-            }
-        }
+      val titleView = TextView(activity).apply {
+          text = " "
+          setTextColor(iAccentColor)
+          //    setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+          gravity = Gravity.LEFT
+          //    setPadding(0, 40, 0, 20)  // uprav padding, aby byl symetrický
+          //setTypeface(null, Typeface.BOLD)
+          //setPadding(52, 49, 0, 20)
+      }
 
-        simIconTwo.setOnClickListener {
-            if (bEvasControlMode) {
-                //pokud je nějaká SIM uložena tak ji odstraníme bez toastu a pinSaveSim.performClick() se postará o uložení a překreslení nové
-                if (checkCustomSimMts(activity, mtsGlobalAll.sSaveNumber) != -4)
-                    removeCustomSimMts(activity, mtsGlobalAll.sSaveNumber, false)
-                iSaveSim = 1
-                pinSaveSim.performClick()
-            }
-            else sim2Info.performClick()
-        }
+      val thirdDisabled = activity.config.disableThirdDialogButton
 
-        if (bisUnknown) {
-            name.setTextColor(iProperPrimaryColor)
-            simIconCustom.visibility = View.GONE
-            country.visibility = View.GONE
-            pinSaveSim.visibility = View.GONE
-            specificType.visibility = View.GONE
-            mtsGlobalAll.bitmapAvatar = fakeAvatar(activity, R.drawable.anonymousavatar)
-            mtsGlobalAll.sSaveNumber = ""
-        }
+      val dialog = AlertDialog.Builder(activity)
+          //   .setCustomTitle(titleView) //title nepoužíváme dělá nám jen mezeru
+          .setView(view)
+          .setPositiveButton(if (bDoCall) R.string.dialog_back else R.string.dialog_close) { _, _ -> resetVars() }
+          .setNeutralButton(R.string.dialog_sms) { _, _ -> sendSMS(activity, mtsGlobalAll.sSaveNumber) }
+          .apply {
+              when {
+                  !bDoCall && !thirdDisabled ->
+                      setNegativeButton(R.string.dialog_call) { _, _ -> mtsCallRecentCall(activity, recent, -2, false) }
+                  else ->
+                      setNegativeButton("⧉  ") { _, _ -> activity.copyToClipboard(mtsGlobalAll.sSaveNumber) }
+              }
+          }
+          .create()
 
-        //obrázek a akce na něm
-        mtsGlobalAll.bitmapAvatar?.let { avatar -> photo.setImageBitmap(SimpleContactsHelper(activity.baseContext).getCircularBitmap(avatar)) }
-        photo.setOnClickListener {
-            getCallContact(activity.applicationContext, null, normalizeDigitsOnly(mtsGlobalAll.sSaveNumber)) { contact ->
-                if (contact.id.toInt() != 0) {
-                    dialog.dismiss()
-                    resetVars()
-                    if (activity.isFinishing || activity.isDestroyed) resetVars()
-                    else activity.startContactDetailsIntentID(contact.id, contact.source)
-                }
-            }
-        }
+      dialog.show()
+      activity.styleDialog(dialog)
+
+      val negativeButton = dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
+      val neutralButton = dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
+
+      if (bisUnknown) {
+          neutralButton?.visibility = View.GONE  // SMS
+          negativeButton?.visibility = View.GONE // Call
+      }
+
+      //předání infa
+      var dismissed = false
+      dialog.setOnDismissListener {
+          if (dismissed) return@setOnDismissListener
+          dismissed = true
+          onDismiss?.invoke()
+      }
+
+      if (areMultipleSIMsAvailable) {
+          pinSaveSim.visibility = View.VISIBLE
+          pinSaveSim.text = "📌 "
+          val simSlot = checkCustomSimMts(activity, mtsGlobalAll.sSaveNumber)
+          if ((simSlot == 0) || (simSlot == 1)) {
+              drawSim(simIconCustom, null,  simSlot, iProperTextColor, false)
+              simIconCustom.visibility = View.VISIBLE
+          } else {
+              simIconCustom.visibility = View.GONE
+          }
+
+          pinSaveSim.setOnClickListener {
+              val simSlot = checkCustomSimMts(activity, mtsGlobalAll.sSaveNumber)
+              var visibility = false
+              //zatím není nic přiřazeno
+              if (simSlot == -4) {
+                  if (iAvailableSimCount > 0 && (iSaveSim in 0..1)) {
+                      saveCustomSimMts(activity, mtsGlobalAll.sSaveNumber, mtsGlobalAll.iSaveSim)
+                      visibility = true
+                  }
+              } else {
+                  removeCustomSimMts(activity, mtsGlobalAll.sSaveNumber)
+                  visibility = false
+              }
+              drawSim(simIconCustom, null,  mtsGlobalAll.iSaveSim, iProperTextColor, false)
+              simIconCustom.visibility = if (visibility) View.VISIBLE else View.GONE
+          }
+      } //if (areMultipleSIMsAvailable)
+      else pinSaveSim.visibility = View.GONE //pouze jedna sim, takže špendlík schováme
+
+      //pokud nezobrazujeme detail hovoru ale chceme volat (je jedno jestli z recent nebo kontaktů)
+      //pak umožníme přepínat SIMku, ale jen tehdy jsou-li dostupné
+      if (bDoCall) {
+          simInfo.setOnClickListener {
+              if (bEvasControlMode) {
+                  // klik znamená volání z SIM1 a né přepínání SIMek
+                  dialog.dismiss()
+                  CallHelper.callNumber(activity, mtsGlobalAll.sSaveNumber, mtsGlobalAll.sSaveName, 0)
+              }
+              else if ((bDoCall) && (iActiveSimSlot[0] == 1) && (iActiveSimSlot[1] == 1)) {
+                  if (mtsGlobalAll.iSaveSim == 0) mtsGlobalAll.iSaveSim = 1
+                  else mtsGlobalAll.iSaveSim = 0
+                  setHelpTextForCall(activity)
+                  drawSim(simIcon, simInfo,  mtsGlobalAll.iSaveSim, iProperTextColor, true)
+              }
+          }
+      }
+      else {
+          simInfo.setOnClickListener {
+              // if (e164phoneNumber.isNotBlank()) {
+              val mainActivity = activity as? MainActivity
+              if (mainActivity != null) {
+                  dialog.dismiss()
+                  if (contactRecent != null) mainActivity.showContactCallHistory(contactRecent.getNameToDisplay(), contactRecent.photoUri, 2, handleOfRecent, contactRecent, recent) //známý kontakt
+                  else if (bisUnknown) mainActivity.showContactCallHistory(nameRecent, null, 1, handleOfRecent, null, recent) //skryté volání
+                  else mainActivity.showContactCallHistory(e164phoneNumber, null, 0, handleOfRecent, null, recent)
+              }
+              // }
+          }
+      }
+
+      simIcon.setOnClickListener {
+          if (bEvasControlMode) {
+              //pokud je nějaká SIM uložena tak ji odstraníme bez toastu a pinSaveSim.performClick() se postará o uložení a překreslení nové
+              if (checkCustomSimMts(activity, mtsGlobalAll.sSaveNumber) != -4)
+                  removeCustomSimMts(activity, mtsGlobalAll.sSaveNumber, false)
+              iSaveSim = 0
+              pinSaveSim.performClick()
+          }
+          else simInfo.performClick()
+      }
+
+      if (bDoCall) {
+          sim2Info.setOnClickListener {
+              if (bEvasControlMode) {
+                  // klik znamená volání z druhé simky v bEvasControlMode
+                  dialog.dismiss()
+                  CallHelper.callNumber(activity, mtsGlobalAll.sSaveNumber, mtsGlobalAll.sSaveName, 1)
+              } else {
+                  dialog.dismiss()
+                  //pokud není žádná aktivní SIM tak pouze zde je v iSaveSim -1
+                  CallHelper.callNumber(activity, mtsGlobalAll.sSaveNumber, mtsGlobalAll.sSaveName, mtsGlobalAll.iSaveSim)
+              }
+          }
+      }
+
+      simIconTwo.setOnClickListener {
+          if (bEvasControlMode) {
+              //pokud je nějaká SIM uložena tak ji odstraníme bez toastu a pinSaveSim.performClick() se postará o uložení a překreslení nové
+              if (checkCustomSimMts(activity, mtsGlobalAll.sSaveNumber) != -4)
+                  removeCustomSimMts(activity, mtsGlobalAll.sSaveNumber, false)
+              iSaveSim = 1
+              pinSaveSim.performClick()
+          }
+          else sim2Info.performClick()
+      }
+
+      if (bisUnknown) {
+          name.setTextColor(iProperPrimaryColor)
+          simIconCustom.visibility = View.GONE
+          country.visibility = View.GONE
+          pinSaveSim.visibility = View.GONE
+          specificType.visibility = View.GONE
+          mtsGlobalAll.bitmapAvatar = fakeAvatar(activity, R.drawable.anonymousavatar)
+          mtsGlobalAll.sSaveNumber = ""
+      }
+
+      //obrázek a akce na něm
+      mtsGlobalAll.bitmapAvatar?.let { avatar -> photo.setImageBitmap(SimpleContactsHelper(activity.baseContext).getCircularBitmap(avatar)) }
+      photo.setOnClickListener {
+          getCallContact(activity.applicationContext, null, normalizeDigitsOnly(mtsGlobalAll.sSaveNumber)) { contact ->
+              if (contact.id.toInt() != 0) {
+                  dialog.dismiss()
+                  resetVars()
+                  if (activity.isFinishing || activity.isDestroyed) resetVars()
+                  else activity.startContactDetailsIntentID(contact.id, contact.source)
+              }
+          }
+      }
+
   }
 
     fun fakeAvatar(context: Context, drawableResId: Int): Bitmap {
@@ -852,7 +909,7 @@ object mtsGlobalAll {
     }
 
 
-    private fun sendSMS(activity: BaseSimpleActivity, sNumber: String) {
+    fun sendSMS(activity: BaseSimpleActivity, sNumber: String) {
         resetVars()
         if (sNumber.isNotBlank()) activity.launchSendSMSIntent( normalizeDigitsOnly(sNumber))
     }
@@ -896,14 +953,15 @@ object mtsGlobalAll {
             if (iActiveSimSlot[0] == 1 && sActiveSimSlotID[0] == defaultVoiceSubId.toString()) return 0
             if (iActiveSimSlot[1] == 1 && sActiveSimSlotID[1] == defaultVoiceSubId.toString()) return 1
 
-        } catch (e: Exception) {
+        } catch (_: Exception) {
         }
             return 22
     }
 
-    fun getRecentCallValues(activity: BaseSimpleActivity, recentCall: RecentCall) {
+    fun getRecentCallValues(activity: BaseSimpleActivity, recentCall: RecentCall) : Contact? {
 
         if (!bSimAccountsChecked) numberOfReadySim(activity)
+        var contact : Contact? = null
 
         bisUnknown = recentCall.isUnknownNumber
 
@@ -913,16 +971,30 @@ object mtsGlobalAll {
             else -> recentCall.specificNumber.ifBlank { recentCall.phoneNumber }
 
         }
-        // formátované číslo mezerami pokud je formátování ON v settings...
-        mtsGlobalAll.sSaveFormattedNumber = if (bisUnknown) {activity.getString(R.string.unknown) }
-                                            else { numberForRecents(mtsGlobalAll.sSaveNumber,  activity.config.formatPhoneNumbers)  }
 
-        var typeLabel = recentCall.specificType // typ čísla (mobile, work...)
-        if (typeLabel.isBlank()) {
-            val contact = if (mtsGlobalAll.sSaveNumber.isBlank()) null
-                          else if (bisUnknown) null
-                          else CacheContacts.findContactByPhoneNumber(mtsGlobalAll.sSaveNumber)
-            typeLabel = activity.resolveSpecificPhone(contact, mtsGlobalAll.sSaveNumber)
+        val region = recentsRegion(recentCall.region, recentCall.simID, activity.appLocaleCountry())
+        // formátované číslo mezerami pokud je formátování ON v settings...
+        mtsGlobalAll.sSaveFormattedNumber = if (bisUnknown) activity.getString(R.string.unknown)
+                                            else numberForRecents(mtsGlobalAll.sSaveNumber, activity.config.formatPhoneNumbers, region)
+
+       // val rawCountry = if (recentCall.region.isNotBlank()) recentCall.region
+       // else if (recentCall.simID == 1) mtsGlobalAll.sActiveSimSlotCountry[0]
+       // else if (recentCall.simID == 2) mtsGlobalAll.sActiveSimSlotCountry[1]
+       // else activity.appLocaleCountry()
+        // formátované číslo mezerami pokud je formátování ON v settings...
+        //mtsGlobalAll.sSaveFormattedNumber = if (bisUnknown) {activity.getString(R.string.unknown) }
+       //                                     else { numberForRecents(mtsGlobalAll.sSaveNumber,  activity.config.formatPhoneNumbers, rawCountry)  }
+
+        if (!bisUnknown && mtsGlobalAll.sSaveNumber.isNotBlank())
+            contact = CacheContacts.findContactByPhoneNumber(mtsGlobalAll.sSaveNumber)
+
+        var typeLabel = recentCall.specificType // typ čísla (mobil, práce...), vyplněný jen u kontaktů s víc čísly
+        var isSingleNumberContact = false
+        if (typeLabel.isBlank() && !bisUnknown && mtsGlobalAll.sSaveNumber.isNotBlank()) {
+            isSingleNumberContact = contact != null && contact.phoneNumbers.size == 1
+            if (!isSingleNumberContact) {
+                typeLabel = activity.resolveSpecificPhone(contact, mtsGlobalAll.sSaveNumber)
+            }
         }
 
         //může být -1  pokud už není vložena simka, přes kterou hovor probíhal!!!
@@ -940,13 +1012,19 @@ object mtsGlobalAll {
             else -> mtsGlobalAll.sSaveFormattedNumber
         }
 
-        val normalizedNameNumber = normalizeDigitsOnly(mtsGlobalAll.sSaveName)
-        //o jaké číslo jde?
+        // pozor, číslo bez kontaktu: jméno je jen číslo (nebo prázdné); porovnává se se SUROVÝM číslem,
+        // protože formátování s 00 / 011 mění číslice !!!
+        val nameDigits = normalizeDigitsOnly(recentCall.name)
+        val isNoContact = !bisUnknown && (recentCall.name.isBlank() ||
+            (nameDigits.isNotBlank() && nameDigits == normalizeDigitsOnly(mtsGlobalAll.sSaveNumber)))
+        mtsGlobalAll.bNameIsContact = !bisUnknown && !isNoContact
+
         mtsGlobalAll.sSaveNumberType = when {
-            bisUnknown -> ""  //skryté číslo
-            normalizedNameNumber.isNotBlank() && normalizeDigitsOnly(mtsGlobalAll.sSaveFormattedNumber) == normalizedNameNumber -> activity.getString(R.string.number_type2_mts)  //je to číslo a nemáme ho uložené v kontaktech
-            typeLabel.isNotEmpty() -> typeLabel.lowercase()  //máme uložené v kontaktech jako nějaký spešl typ
-            else -> activity.getString(R.string.number_type4_mts)  //jde o jedinné číslo uložené u daného kontaktu
+            bisUnknown -> "" //skryté číslo
+            isNoContact -> activity.getString(R.string.number_type2_mts) //číslo bez kontaktu
+            isSingleNumberContact -> activity.getString(R.string.number_type4_mts) //jediné číslo u kontaktu
+            typeLabel.isNotEmpty() -> typeLabel.lowercase() //kontakt s víc čísly: mobil, práce...
+            else -> "" //víc čísel, ale typ je prázdný (vlastní typ bez názvu)
         }
 
         //typ hovoru
@@ -968,17 +1046,11 @@ object mtsGlobalAll {
         }
         mtsGlobalAll.sSaveDateTime = ts.formatDateOrTime(activity, true, true, false , true)
 
-      //  val dur = recentCall.duration
-     //   mtsGlobalAll.sTextForCalling = when {
-     //       dur == 0 -> ""
-     //       dur < 60 -> "${dur}s"
-     //       dur < 3600 -> "${dur / 60}m ${dur % 60}s"
-     //       else -> "${dur / 3600}h ${(dur % 3600) / 60}m"
-     //   }
-
         mtsGlobalAll.bitmapAvatar = getBitmapFromUri(activity, recentCall.photoUri)
             ?: SimpleContactsHelper(activity).getContactLetterIcon(mtsGlobalAll.sSaveName)
             //AvatarSource.bitmap(activity, AvatarSource.Kind.FAKE) //fakeAvatar(activity, R.drawable.fakeavatar)
+
+        return contact
     }
 
     fun setHelpTextForCall(activity : BaseSimpleActivity, iForceSavedSim : Int = -1, areOperatorSame : Boolean = false) : Boolean {
@@ -986,7 +1058,7 @@ object mtsGlobalAll {
         val iSaveSimTempX = iSaveSim
         if  (iForceSavedSim >= 0) iSaveSim = iForceSavedSim
 
-        var bRet : Boolean = false
+        var bRet = false
 
         if (iSaveSim in 0..1) {
             mtsGlobalAll.sSaveCallType =
@@ -1041,27 +1113,20 @@ object mtsGlobalAll {
     fun makePhoneText(
         formatted: String,
         isSelected: Boolean,
-        accentColor: Int,
+        markerColor: Int,
         showEmoji: Boolean
-        ): CharSequence {
+    ): CharSequence {
 
         if (!isSelected || !showEmoji) return formatted
 
         val sb = SpannableStringBuilder(formatted)
-        val phoneEmoji = "  \u2705"
-        val emojiStart = sb.length
-        sb.append(phoneEmoji)
-        sb.setSpan(
-            ForegroundColorSpan(accentColor),
-            emojiStart,
-            sb.length,
-            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
-        )
+        val marker = "  «"  //"  ✅"
+        val markerStart = sb.length
+        sb.append(marker)
+        sb.setSpan(ForegroundColorSpan(markerColor), markerStart, sb.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        sb.setSpan(StyleSpan(Typeface.BOLD), markerStart, sb.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
         return sb
     }
-
-
-
 
     fun drawSim(imageView: ImageView, tw: TextView?, iSimSlot: Int, ifallBackColor: Int, bDoCalltype: Boolean) {
 
@@ -1105,10 +1170,13 @@ object mtsGlobalAll {
         activity.startActivity(Intent(activity.applicationContext, AboutActivity::class.java))
     }
 
-fun newsnotify(activity: BaseSimpleActivity) {
-    AppUpdateNotificationManager(activity).showSpecialNotification(
-        clickAction = AppUpdateNotificationManager.ClickAction.OPEN_MY_WEB
-    )
+fun newsnotify(activity: BaseSimpleActivity, iType: Int = 0) {
+    when (iType) {
+      1 -> AppUpdateNotificationManager(activity).showSpecialNotification(clickAction = AppUpdateNotificationManager.ClickAction.OPEN_TIP, iType)
+      2 -> AppUpdateNotificationManager(activity).showSpecialNotification(clickAction = AppUpdateNotificationManager.ClickAction.OPEN_TIP, iType)
+      else -> AppUpdateNotificationManager(activity).showSpecialNotification(clickAction = AppUpdateNotificationManager.ClickAction.OPEN_MY_WEB_NEWS, iType)
+
+    }
 }
 
     fun isEmergencyOnlyLabel(label: String?): Boolean {
@@ -1157,7 +1225,5 @@ fun newsnotify(activity: BaseSimpleActivity) {
 
         return false
     }
-
-
 
 }

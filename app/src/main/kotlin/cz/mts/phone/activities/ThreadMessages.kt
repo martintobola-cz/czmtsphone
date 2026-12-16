@@ -8,24 +8,27 @@ import android.provider.Telephony.Sms
 import android.provider.Telephony.ThreadsColumns
 import android.telephony.SubscriptionManager
 import androidx.core.net.toUri
-import cz.mts.phone.helpers.CacheContacts
 import cz.mts.base.extensions.areDigitsOnly
 import cz.mts.base.extensions.getBlockedNumbers
 import cz.mts.base.extensions.getIntValue
 import cz.mts.base.extensions.getIntValueOr
 import cz.mts.base.extensions.getLongValue
 import cz.mts.base.extensions.getStringValue
-import cz.mts.base.extensions.isNumberBlocked
 import cz.mts.base.extensions.queryCursor
+import cz.mts.base.helpers.MAX_MESSAGE_LENGTH
+import cz.mts.base.helpers.MESSAGES_LIMIT
 import cz.mts.base.helpers.isQPlus
 import cz.mts.base.models.PhoneNumber
 import cz.mts.base.models.SimpleContact
-import cz.mts.base.helpers.MAX_MESSAGE_LENGTH
-import cz.mts.base.helpers.MESSAGES_LIMIT
+import cz.mts.phone.helpers.CacheContacts
 import cz.mts.phone.models.Attachment
 import cz.mts.phone.models.Message
 import cz.mts.phone.models.MessageAttachment
 import cz.mts.phone.models.NamePhoto
+import kotlin.text.orEmpty
+import kotlin.text.split
+import kotlin.text.take
+import kotlin.text.toInt
 
 /**
  * Čtení zpráv jednoho vlákna přímo ze systémového SMS/MMS provideru (bez Room).
@@ -74,9 +77,7 @@ fun Context.getMessages(
         Sms.CONTENT_URI, projection, selection, selectionArgs, sortOrder, showErrors = true
     ) { cursor ->
         val senderNumber = cursor.getStringValue(Sms.ADDRESS) ?: return@queryCursor
-        val blocked = blockStatus.getOrPut(senderNumber) {
-            isNumberBlocked(senderNumber, blockedNumbers)
-        }
+        val blocked = false //blockStatus.getOrPut(senderNumber) { isNumberBlocked(senderNumber, blockedNumbers) }
         if (blocked) {
             return@queryCursor
         }

@@ -2,10 +2,10 @@ package cz.mts.phone.helpers
 
 import android.content.Intent
 import android.net.Uri
-import cz.mts.phone.R
 import cz.mts.base.activities.BaseSimpleActivity
 import cz.mts.base.extensions.toast
 import cz.mts.base.helpers.PhoneNumberHelper.normalizeDigitsOnly
+import cz.mts.phone.R
 import cz.mts.phone.models.CallFilterResult
 import cz.mts.phone.models.RatingResult
 import java.net.URLEncoder
@@ -47,7 +47,7 @@ fun categoryToEmoji(sLabel: String, sStatus: String, bRetBlankString: Boolean = 
         //3 = bPhoneBlockNet
 
         //error výsledek
-        if (!result.ok) return RatingResult("💥😕", false, 0)
+        if (!result.ok) return RatingResult("💥😕", false, -999)
 
         val sRetNumber = normalizeDigitsOnly(result.normalizedNumber, false)
         val sVstupniNumber = normalizeDigitsOnly(number, false)

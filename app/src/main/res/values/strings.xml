@@ -3,6 +3,14 @@
 <string name="app_launcher_name">MTS Dialer</string>
 <string name="sms_app_name">MTS sms (beta)</string>
 
+    <string name="show_tip_title">💡 Did you know...</string>
+    <string name="show_tip1">you don\’t have to open call details via a menu item-you can simply click on the avatar?</string>
+    <string name="show_tip2">long-pressing any item (such as a contact or a recent call) brings up an action menu with a wide range of options you can perform on that item?</string>
+
+<string name="blocked_number_invalid">Error; the number must be in E164 format or contain a mask pattern</string>
+<string name="mute_ringtone_on_background">Mute ringtone when the incoming call screen is moved to background</string>
+<string name="search_contacts_while_dialing">Search contacts while dialing a number</string>
+
 <string name="show_sms_icon">Show SMS app (beta)</string>
 <string name="add_contact_or_number">Add Contact or Number…</string>
 <string name="confirm_selection">Confirm</string>
@@ -44,8 +52,8 @@
 
 <string name="contact_notes_save_changes">Save changes?</string>
 <string name="contact_notes_save">Save</string>
-<string name="contact_notes_discard">Zahodit</string>
-<string name="contact_notes_delete_confirm">Opravdu chcete smazat?</string>
+<string name="contact_notes_discard">Discard</string>
+<string name="contact_notes_delete_confirm">Are you sure you want to delete the note? This action cannot be undone.</string>
 <string name="contact_notes_title">Contact note</string>
 <string name="notes_edit">Edit note</string>
 <string name="notes_save">Save note</string>
@@ -79,7 +87,7 @@
     <string name="auth_key_value_battery_optimized">Optimized</string>
     <string name="auth_key_value_scrcpy_missing">Missing</string>
     <string name="auth_key_input_hint">How obtain key? Open Shizuku, find and tap button VIEW INTENTS (Control Shizuku with automation apps). Key lets start Shizuku when you tap recording button and stop it when call ends. I only support Thedjchi\’s fork, which allows start and stop Shizuku by other apps. To record voice, Shizuku must execute the scrcpy-server command which is capable of handling audio streams, so both apps are necessary. I have a hash check for scrcpy-server, because there are a lot of fake ones. Safety is important to me!</string>
-<string name="call_recording_info">Call recording notice:\n\nRecording phone calls may be subject to legal regulations, restrictions, or requirements to notify or obtain the consent of call participants in some countries or under certain circumstances.\n\nBefore using this feature, make sure that its use complies with the laws and other rules applicable in your country or location.\n\nYou are solely responsible for how you use the call recording feature, including compliance with all applicable legal obligations and obtaining any required consent.\n\nThe app developer does not provide legal advice and is not responsible for the use of this feature in violation of applicable laws.\n\nBy using the call recording feature, you confirm that you have read and understood this notice and acknowledge it.\n\nRecording is implemented using the Shizuku app (moe.shizuku.privileged.api), which you can download from https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi\n </string>
+<string name="call_recording_info">Call recording notice:\n\nRecording phone calls may be subject to legal regulations, restrictions, or requirements to notify or obtain the consent of call participants in some countries or under certain circumstances.\n\nBefore using this feature, make sure that its use complies with the laws and other rules applicable in your country or location.\n\nYou are solely responsible for how you use the call recording feature, including compliance with all applicable legal obligations and obtaining any required consent.\n\nThe app developer does not provide legal advice and is not responsible for the use of this feature in violation of applicable laws.\n\nBy using the call recording feature, you confirm that you have read and understood this notice and acknowledge it.\n\nRecording is implemented using the Thedjchi fork of Shizuku app (moe.shizuku.privileged.api), which you can download from https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi\n </string>
 
 <string name="advanced_settings">Advanced settings</string>
 <string name="allow_keep_screen_on">Always SCREEN_ON during CallActivity</string>
@@ -293,7 +301,7 @@
 <string name="call_from_sim_mts">calling from SIM </string>
 <string name="about_mts">About</string>
 <string name="error_default_dialer_mts">Please set this app as your default dialer. On some phones, you need to do this manually in the Android system settings!</string>
-<string name="error_default_app_mts">Please set the app as the default app as default for caller and spam identification. On some phones, you need to do this manually in the Android system settings!</string>
+<string name="error_default_app_mts">Please set the app as the default app for caller and spam identification. On some phones, you need to do this manually in the Android system settings!</string>
 <string name="error_allok_mts">All necessary permissions are correctly assigned</string>
     <string name="default_phone_app_prompt">Please make this app the default Phone app. On some phones, you need to do this manually in the Android system settings!</string>
     <string name="allow_displaying_over_other_apps">Please allow displaying over other apps for reliable behaviour</string>

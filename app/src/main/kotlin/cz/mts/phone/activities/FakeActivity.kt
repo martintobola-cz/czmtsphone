@@ -6,7 +6,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import cz.mts.base.dialogs.RadioGroupDialog
-import cz.mts.base.helpers.DebugFlag.iSaveDebugMode
+import cz.mts.base.helpers.DebugFlag
 import cz.mts.base.models.RadioItem
 import cz.mts.phone.R
 import cz.mts.phone.helpers.openSpamNumberWeb
@@ -45,7 +45,7 @@ class FakeActivity : SimpleActivity() {
             return
         }
 
-        if (iSaveDebugMode == 1) {
+        if (DebugFlag.isDebugMode()) {
             val items = arrayListOf(
                 RadioItem(1, "Callfilter.app"),
                 RadioItem(2, "Muzutozvednout.cz"),

@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.telecom.*
+import cz.mts.base.extensions.appLocaleCountry
 import cz.mts.base.extensions.getCallRegion
 import cz.mts.base.extensions.isAppInstalled
 import cz.mts.base.helpers.DIALPAD_TONE_LENGTH_MS
@@ -17,11 +18,7 @@ import cz.mts.phone.extensions.getAvailableSIMCardLabels
 import cz.mts.phone.extensions.getStateCompat
 import cz.mts.phone.extensions.hasCapability
 import cz.mts.phone.extensions.isIncoming
-import cz.mts.phone.models.AudioRoute
-import cz.mts.phone.models.CallContact
-import cz.mts.phone.models.CallEntry
-import cz.mts.phone.models.CallFilterResult
-import cz.mts.phone.models.SimInfo
+import cz.mts.phone.models.*
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArraySet
 import cz.mts.base.extensions.baseConfig as config
@@ -375,7 +372,7 @@ class CallManager {
                     val isUnknownContact = callContact.id.toInt() == 0
                     //pokud je příchozí a nemáme ho jako uložený kontakt, tak ihned zjistit spam status
                     if (isIncoming && isUnknownContact && CacheContacts.bSpamChecking) {
-                        val e164phoneNumber = toE164OrNull(number, region) ?: ""
+                        val e164phoneNumber = toE164OrNull(number, region, context.appLocaleCountry()) ?: ""
                         getCallFilterInfo(context, normalizeDigitsOnly(number), e164phoneNumber, region) { result ->
                             if ((getIdByCall(call)) != null) //pokud je null, hovor už neexistuje
                             {

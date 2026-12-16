@@ -5,9 +5,10 @@ import android.os.Handler
 import android.os.Looper
 import android.telephony.SubscriptionManager
 import androidx.core.content.ContextCompat
-import cz.mts.base.helpers.isQPlus
+import cz.mts.base.helpers.isSPlus
 import cz.mts.phone.extensions.areMultipleSIMsAvailable
 import cz.mts.phone.extensions.getAvailableSIMCardLabels
+import cz.mts.phone.helpers.SimCache.FALLBACK_TTL_MS
 import cz.mts.phone.models.SIMAccount
 import java.util.concurrent.ConcurrentHashMap
 
@@ -141,7 +142,8 @@ object SimCache {
                         invalidate()
                     }
                 }
-                if (isQPlus()) {
+                // varianta s Executorem je veřejné API až od Androidu 12 (API 31)
+                if (isSPlus()) {
                     subscriptionManager.addOnSubscriptionsChangedListener(
                         ContextCompat.getMainExecutor(app),
                         newListener
@@ -151,8 +153,8 @@ object SimCache {
                 }
                 listener = newListener
                 listenerRegistered = true
-            } catch (_: Exception) {
-                // zůstane TTL
+            } catch (_: Throwable) {
+                // zůstane TTL (Throwable kvůli NoSuchMethodError, což je Error, ne Exception)
             }
         }
     }

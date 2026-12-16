@@ -9,36 +9,18 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.RecyclerView
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import cz.mts.base.extensions.adjustAlpha
-import cz.mts.base.extensions.areSystemAnimationsEnabled
-import cz.mts.base.extensions.beGone
-import cz.mts.base.extensions.beVisible
-import cz.mts.base.extensions.beVisibleIf
-import cz.mts.base.extensions.density
-import cz.mts.base.extensions.getProperBackgroundColor
-import cz.mts.base.extensions.getProperPrimaryColor
-import cz.mts.base.extensions.getProperTextColor
-import cz.mts.base.extensions.hasPermission
-import cz.mts.base.extensions.hideKeyboard
-import cz.mts.base.extensions.underlineText
-import cz.mts.base.extensions.updateTextColors
-import cz.mts.base.extensions.viewBinding
-import cz.mts.base.helpers.LOWER_ALPHA
-import cz.mts.base.helpers.PERMISSION_READ_CONTACTS
-import cz.mts.base.helpers.PERMISSION_READ_SMS
-import cz.mts.base.helpers.THREAD_ID
-import cz.mts.base.helpers.THREAD_TITLE
-import cz.mts.base.helpers.ensureBackgroundThread
+import cz.mts.base.extensions.*
+import cz.mts.base.helpers.*
 import cz.mts.phone.R
 import cz.mts.phone.adapters.ConversationsAdapter
 import cz.mts.phone.databinding.ActivitySmsMainBinding
 import cz.mts.phone.extensions.getConversations
 import cz.mts.phone.helpers.CacheContacts
-import cz.mts.base.extensions.baseConfig as config
 import cz.mts.phone.models.Conversation
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import cz.mts.base.extensions.baseConfig as config
 
 /**
  * Zredukovaná verze: jen seznam konverzací čtený přímo ze systémového SMS providera

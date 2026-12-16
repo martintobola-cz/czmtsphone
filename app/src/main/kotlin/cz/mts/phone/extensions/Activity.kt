@@ -8,7 +8,7 @@ import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
 import cz.mts.base.extensions.launchActivityIntent
 import cz.mts.base.extensions.launchViewContactIntent
-import cz.mts.base.helpers.DebugFlag.iSaveDebugMode
+import cz.mts.base.helpers.DebugFlag
 import cz.mts.base.helpers.MTS_PHONE
 import cz.mts.base.helpers.PhoneNumberHelper.normalizeDigitsOnly
 import cz.mts.base.helpers.SimpleContactsHelper
@@ -45,7 +45,7 @@ fun Activity.startContactDetailsIntentID(longID: Long, source: String) {
         }
 
         // Debug mode
-        iSaveDebugMode == 1 -> {
+        DebugFlag.isDebugMode() -> {
             val intent = Intent(this, EditLocalContactActivity::class.java).apply {
                 putExtra(EditLocalContactActivity.CONTACT_ID, id)
                 putExtra(EditLocalContactActivity.CONTACT_SOURCE, 0)

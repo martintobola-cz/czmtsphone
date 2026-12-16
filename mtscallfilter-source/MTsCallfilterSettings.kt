@@ -3,6 +3,10 @@ package cz.mts.callfilter
 import android.content.Context
 import android.content.SharedPreferences
 
+/**
+ * Nastavení, které zdroje se mají při ověřování čísla používat.
+ * Zapisuje MainActivity (tlačítko OK), čte CallFilterProvider při každém lookup_number.
+ */
 object MTsCallfilterSettings {
 
     private const val PREFS = "callfilter_settings"

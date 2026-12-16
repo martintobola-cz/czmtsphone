@@ -2,13 +2,23 @@
 <resources>
     <string name="app_launcher_name">Telefon</string>
 
+    <string name="show_tip_title">💡 Víte, že...</string>
+    <string name="show_tip1">detail hovoru na záložce nemusíte otevírat položkou v menu, ale stačí kliknout na avatar?</string>
+    <string name="show_tip2">dlouhým stiskem na jekékoliv položce (např. kontaktu nebo hovoru) se vyvolá akční menu se spoustou možností, které lze s položkou provádět?</string>
+
+
+
+<string name="blocked_number_invalid">Chyba, číslo musí být v E164 formátu anebo obsahovat masku</string>
+<string name="mute_ringtone_on_background">Ztlumit vyzvánění při schování vyzváněcí obrazovky do pozadí</string>
+<string name="search_contacts_while_dialing">Vyhledávat kontakty při vyťukávání čísla</string>
+
 <string name="auth_key_use_scrcpy">Používat scrcpy</string>
 
 <string name="auto_dismiss_missed_call_notification">Notifikace o zmeškaných hovorech rušit automaticky spuštěním aplikace</string>
 <string name="disable_third_dialog_button">Zakázat třetí tlačítko na dialozích</string>
 
   <string name="filter_blocked_numbers">Filtr 🔍</string>
-    <string name="filter_blocked_numbers_helper_text">Zadejte telefonního číslo nebo jméno (příp. jen část). Prázdné pole zruší filtr a zobrazí všechna blokovaná čísla.</string>
+    <string name="filter_blocked_numbers_helper_text">Zadejte telefonní číslo nebo jméno (příp. jen část). Prázdné pole zruší filtr a zobrazí všechna blokovaná čísla.</string>
 <string name="blocked_numbers_no_filter_results">Filtru %1$s neodpovídá žádný záznam.</string>    <string name="clear_blocked_numbers_filter">Zrušit filtr</string>
 
 <string name="unblock_number">Odblokovat číslo</string>
@@ -93,7 +103,7 @@
 <string name="recents_still_loading">Operaci nelze provést dokud se historie nenačte celá...</string>
 <string name="is_spam_call">Podezření na spam</string>
 <string name="blocked_calls_mts">Zablokované hovory</string>
-<string name="add_blocked_number_helper_text">Zadáním přesného čísla nebo vzoru s použitím znaků * nebo ? (např. *333*, +1*8888, +42?777*) můžete zablokovat daná čísla. Hvězdička * zastupuje libovolný počet znaků, zatímco otazník ? zastupuje přesně jeden znak. Nově lze použít i negativní pravidlo pomocí znaku ! (například !+420* zablokuje všechna čísla, která neodpovídají vzoru +420* což znamená, že takto jednoduše můžete zablokovat všechny mezinárodní hovory.</string>
+<string name="add_blocked_number_helper_text">Zadáním přesného čísla nebo vzoru s použitím znaků * nebo ? (např. *333*, +1*8888, +42?777*) můžete zablokovat daná čísla. Hvězdička * zastupuje libovolný počet znaků, zatímco otazník ? zastupuje přesně jeden znak. Nově lze použít i negativní pravidlo pomocí znaku ! (například !+420* zablokuje všechna čísla, která neodpovídají vzoru +420*) což znamená, že takto jednoduše můžete zablokovat všechny mezinárodní hovory.</string>
 <string name="block_error_string_value">Tento vzor není povolený</string>
 
 <string name="transfers">Přenosy</string>
@@ -105,7 +115,7 @@
 <string name="transfer_call_history">🕒 Historie volání</string>
 <string name="transfer_settings">⚙️ Nastavení</string>
 <string name="transfer_no_active_sim">Žádná aktivní SIM</string>
-<string name="transfer_sim_import_message">Tímto naimportujete kontaky uložené na SIM do této aplikace Telefon (do skrytého úložiště neviditelného pro ostatní aplikace). Import můžete provádět i opakovaně, duplicity nevzniknou. Vyberte SIM a stiskněte OK.</string>
+<string name="transfer_sim_import_message">Tímto naimportujete kontakty uložené na SIM do této aplikace Telefon (do skrytého úložiště neviditelného pro ostatní aplikace). Import můžete provádět i opakovaně, duplicity nevzniknou. Vyberte SIM a stiskněte OK.</string>
 <string name="highlight_call_buttons">Zvýraznit tlačítka na obrazovce s hovorem</string>
 
 <string name="allow_record_calls">Povolit nahrávání hovorů</string>

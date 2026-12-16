@@ -18,7 +18,7 @@ import androidx.recyclerview.widget.RecyclerView
 import cz.mts.base.R
 import cz.mts.base.activities.BaseSimpleActivity
 import cz.mts.base.extensions.*
-import cz.mts.base.helpers.DebugFlag.iSaveDebugMode
+import cz.mts.base.helpers.DebugFlag
 import cz.mts.base.helpers.PopupMenuColorizer
 import cz.mts.base.interfaces.MyActionModeCallback
 import cz.mts.base.models.RecyclerSelectionPayload
@@ -118,6 +118,7 @@ abstract class MyRecyclerViewListAdapter<T>(
                 }
 
                 onActionModeCreated()
+                baseConfig.actionMenuShownCount++
 
                 activity.onSelectionModeChanged(true)
 
@@ -141,7 +142,7 @@ abstract class MyRecyclerViewListAdapter<T>(
                         context = activity,
                         getBackgroundColor = { activity.baseConfig.popupMenuBackgroundColor },
                         isColoringEnabled = { colorizerEnabled },
-                        isDebugEnabled = { iSaveDebugMode == 1 }
+                        isDebugEnabled = { DebugFlag.isDebugMode() }
                     )
                 }
 

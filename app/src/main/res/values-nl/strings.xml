@@ -206,11 +206,11 @@
 <string name="missed_call2_mts">Gemist gesprek</string>
 <string name="missed_call3_mts">gemiste gesprekken</string>
 <string name="number_type1_mts">handmatig ingevoerd</string>
-<string name="number_type2_mts">niet-opgeslagen nummer</string>
+<string name="number_type2_mts">niet-opgeslagen</string>
 <string name="number_type3_mts">geblokkeerd!</string>
 <string name="number_type4_mts">hoofdnummer</string>
 <string name="number_type5_mts">verborgen nummer</string>
-<string name="number_type6_mts">laatst gekozen nummer</string>
+<string name="number_type6_mts">laatst gekozen</string>
 <string name="call_type1_mts">inkomend gesprek</string>
 <string name="call_type2_mts">uitgaand gesprek</string>
 <string name="call_type3_mts">gemist gesprek</string>

@@ -13,6 +13,7 @@ import cz.mts.base.extensions.*
 import cz.mts.base.helpers.PhoneNumberHelper.numberForRecents
 import cz.mts.phone.R
 import cz.mts.phone.activities.SimpleActivity
+import cz.mts.phone.activities.mtsGlobalAll
 import cz.mts.phone.databinding.ItemContactCallHistoryBinding
 import cz.mts.phone.models.RecentCall
 import cz.mts.base.extensions.baseConfig as config
@@ -145,11 +146,13 @@ class ContactCallHistoryAdapter(
                 }
 
                 val displayNumber = call.specificNumber.ifBlank { call.phoneNumber }
-                val numberText = if (cfg.formatPhoneNumbers) {
-                    numberForRecents(displayNumber, true)
-                } else {
-                    displayNumber
-                }
+
+                val rawCountry = if (call.region.isNotBlank()) call.region
+                                 else if (call.simID == 1) mtsGlobalAll.sActiveSimSlotCountry[0]
+                                 else if (call.simID == 2) mtsGlobalAll.sActiveSimSlotCountry[1]
+                                 else activity.appLocaleCountry()
+
+                val numberText = numberForRecents(displayNumber, cfg.formatPhoneNumbers,rawCountry)
 
                 historyRowNumber.apply {
                     text = numberText

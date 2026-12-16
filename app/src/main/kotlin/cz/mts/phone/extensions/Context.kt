@@ -74,6 +74,16 @@ val Context.telephonyManager: TelephonyManager?
 val Context.telecomManager: TelecomManager?
     get() = getSystemService(TelecomManager::class.java)
 
+@SuppressLint("MissingPermission")
+fun Context.muteRingingNow() {
+    try {
+        applicationContext.telecomManager?.silenceRinger()
+    } catch (_: SecurityException) {
+        // nejsme výchozí telefon
+    }
+}
+
+
 val Context.subscriptionManager: SubscriptionManager?
     get() = getSystemService(SubscriptionManager::class.java)
 

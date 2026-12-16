@@ -14,7 +14,7 @@ import android.telephony.PhoneNumberUtils
 import android.telephony.SubscriptionManager
 import cz.mts.base.activities.BaseSimpleActivity
 import cz.mts.base.extensions.*
-import cz.mts.base.helpers.DebugFlag.iSaveDebugMode
+import cz.mts.base.helpers.DebugFlag
 import cz.mts.base.helpers.PERMISSION_CALL_PHONE
 import cz.mts.base.helpers.PhoneNumberHelper.numberForRecents
 import cz.mts.base.helpers.isOreoPlus
@@ -26,7 +26,6 @@ import cz.mts.phone.activities.mtsGlobalAll.handleActiveSimSlot
 import cz.mts.phone.activities.mtsGlobalAll.iActiveSimSlot
 import cz.mts.phone.activities.mtsGlobalAll.iActiveSimSlotColor
 import cz.mts.phone.activities.mtsGlobalAll.iActiveSimSlotIDreal
-import cz.mts.phone.activities.mtsGlobalAll.numberOfReadySim
 import cz.mts.phone.activities.mtsGlobalAll.resetVars
 import cz.mts.phone.activities.mtsGlobalAll.sActiveSimSlotCountry
 import cz.mts.phone.activities.mtsGlobalAll.sActiveSimSlotID
@@ -60,10 +59,10 @@ object CallHelper {
     fun callNumber(activity: BaseSimpleActivity, sNumber: String, name: String, iSimSlot: Int) {
 
         resetVars()
-        val numberOfReadySim = numberOfReadySim(activity)
+        val numberOfReadySim = mtsGlobalAll.numberOfReadySim(activity)
 
         //DEBUG MODE?
-        if (iSaveDebugMode == 1) {
+        if (DebugFlag.isDebugMode()) {
             showDebugDialog(activity, sNumber, iSimSlot)
             return
         }
@@ -127,7 +126,7 @@ object CallHelper {
                 activity,
                 "\n" +
                           activity.getString(R.string.call_error1_number_mts) + " " +
-                          numberForRecents(number, activity.config.formatPhoneNumbers) + " " +
+                          numberForRecents(number, activity.config.formatPhoneNumbers, region) + " " +
                           activity.getString(R.string.call_error1_text_mts),
                 sTitle, true, 0
             )
@@ -237,7 +236,7 @@ object CallHelper {
     private fun placeEmergencyCall(activity: BaseSimpleActivity, number: String) {
         val uri = Uri.fromParts("tel", number, null)
 
-        if (iSaveDebugMode == 1) {
+        if (DebugFlag.isDebugMode()) {
             activity.copyToClipboard(uri.toString(), false)
             return
         }
@@ -279,7 +278,7 @@ object CallHelper {
     ) {
         val uri = Uri.fromParts("tel", number, null) // '#' se zakóduje správně
 
-        if (iSaveDebugMode == 1) {
+        if (DebugFlag.isDebugMode()) {
             activity.copyToClipboard(uri.toString(), false)
             return
         }

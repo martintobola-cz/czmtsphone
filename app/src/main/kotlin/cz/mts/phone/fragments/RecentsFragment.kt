@@ -17,7 +17,6 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import cz.mts.base.extensions.*
 import cz.mts.base.helpers.PERMISSION_READ_CALL_LOG
-import cz.mts.base.helpers.PhoneNumberHelper
 import cz.mts.base.helpers.PhoneNumberHelper.areSamePhoneNumber
 import cz.mts.base.helpers.ensureBackgroundThread
 import cz.mts.phone.R
@@ -588,6 +587,8 @@ class RecentsFragment(
             },
 
             profileIconClick = {
+                val count = activity?.config?.launchContactDetailsCount ?: 0
+                if (count > 0) activity?.config?.launchContactDetailsCount = -1
                 activity?.startContactDetailsIntentY(it as RecentCall)
             }
         )

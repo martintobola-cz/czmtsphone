@@ -14,18 +14,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.qtalk.recyclerviewfastscroller.RecyclerViewFastScroller
 import cz.mts.base.adapters.MyRecyclerViewListAdapterSms
-import cz.mts.base.extensions.adjustAlpha
-import cz.mts.base.extensions.applyColorFilter
-import cz.mts.base.extensions.beGone
-import cz.mts.base.extensions.beVisible
-import cz.mts.base.extensions.beVisibleIf
-import cz.mts.base.extensions.formatDateOrTime
-import cz.mts.base.extensions.formatTime
-import cz.mts.base.extensions.getContrastColor
-import cz.mts.base.extensions.getTextSize
-import cz.mts.base.extensions.setupViewBackground
-import cz.mts.base.extensions.toDayCode
-import cz.mts.base.helpers.*
+import cz.mts.base.extensions.*
 import cz.mts.base.helpers.SimpleContactsHelper
 import cz.mts.base.helpers.ensureBackgroundThread
 import cz.mts.base.views.MyRecyclerView
@@ -33,8 +22,8 @@ import cz.mts.phone.R
 import cz.mts.phone.activities.SimpleActivity
 import cz.mts.phone.databinding.ItemConversationBinding
 import cz.mts.phone.databinding.ItemRecentsDateBinding
-import cz.mts.phone.helpers.SimCache
 import cz.mts.phone.extensions.getAllDrafts
+import cz.mts.phone.helpers.SimCache
 import cz.mts.phone.models.Conversation
 import cz.mts.phone.models.ConversationListItem
 import cz.mts.phone.models.SIMAccount
@@ -300,18 +289,7 @@ abstract class BaseConversationsAdapter(
             // přečtené = sekundární barva jako v recent, nepřečtené = plná
             val secondLineColor = if (isUnread) textColor else secondaryColor
 
-            val iconSizePx: Int = when (baseConfig.fontSize) {
-                FONT_SIZE_SMALL ->
-                    res.getDimensionPixelSize(cz.mts.base.R.dimen.s_small_icon_size)
-                FONT_SIZE_MEDIUM ->
-                    res.getDimensionPixelSize(cz.mts.base.R.dimen.l_middle_icon_size)
-                FONT_SIZE_LARGE ->
-                    res.getDimensionPixelSize(cz.mts.base.R.dimen.xl_big_icon_size)
-                FONT_SIZE_EXTRA_LARGE ->
-                    res.getDimensionPixelSize(cz.mts.base.R.dimen.xxl_extrabig_icon_size)
-                else ->
-                    res.getDimensionPixelSize(cz.mts.base.R.dimen.xl_big_icon_size)
-            }
+            val iconSizePx = activity.getIconSizePx()
 
             binding.apply {
                 root.setupViewBackground(activity)

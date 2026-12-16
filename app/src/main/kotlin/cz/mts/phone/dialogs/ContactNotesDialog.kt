@@ -3,21 +3,18 @@ package cz.mts.phone.dialogs
 import android.annotation.SuppressLint
 import android.content.Context
 import android.util.TypedValue
-import android.view.KeyEvent
-import android.view.LayoutInflater
-import android.view.MotionEvent
-import android.view.Window
-import android.view.WindowManager
+import android.view.*
 import android.view.inputmethod.InputMethodManager
 import androidx.appcompat.app.AlertDialog
 import cz.mts.base.dialogs.ConfirmationDialog
 import cz.mts.base.extensions.*
-import cz.mts.base.helpers.*
+import cz.mts.base.helpers.LOWER_ALPHA
+import cz.mts.base.helpers.SimpleContactsHelper
+import cz.mts.base.helpers.isQPlus
 import cz.mts.phone.R
 import cz.mts.phone.activities.SimpleActivity
 import cz.mts.phone.databinding.DialogContactNotesBinding
-import cz.mts.phone.helpers.*
-import cz.mts.base.extensions.baseConfig as config
+import cz.mts.phone.helpers.ContactNotesHelper
 
 /**
  * Dialog s poznámkou ke kontaktu: záhlaví jako v [ContactCallHistoryDialog], pod ním nadpis,
@@ -302,13 +299,7 @@ class ContactNotesDialog(
     }
 
     private fun fillAvatar() {
-        val avatarSizePx = when (activity.config.fontSize) {
-            FONT_SIZE_SMALL -> activity.resources.getDimensionPixelSize(cz.mts.base.R.dimen.s_small_icon_size)
-            FONT_SIZE_MEDIUM -> activity.resources.getDimensionPixelSize(cz.mts.base.R.dimen.l_middle_icon_size)
-            FONT_SIZE_LARGE -> activity.resources.getDimensionPixelSize(cz.mts.base.R.dimen.xl_big_icon_size)
-            FONT_SIZE_EXTRA_LARGE -> activity.resources.getDimensionPixelSize(cz.mts.base.R.dimen.xxl_extrabig_icon_size)
-            else -> activity.resources.getDimensionPixelSize(cz.mts.base.R.dimen.xl_big_icon_size)
-        }
+        val avatarSizePx = activity.getIconSizePx()
 
         binding.contactNotesAvatar.layoutParams = binding.contactNotesAvatar.layoutParams.apply {
             width = avatarSizePx

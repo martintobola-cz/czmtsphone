@@ -7,20 +7,31 @@ import android.provider.CallLog.Calls
 import android.provider.CallLog.Calls.PRESENTATION_UNAVAILABLE
 import android.provider.CallLog.Calls.PRESENTATION_UNKNOWN
 import cz.mts.base.extensions.*
-import cz.mts.base.helpers.DebugFlag.iSaveDebugMode
-import cz.mts.base.helpers.PERMISSION_READ_CALL_LOG
-import cz.mts.base.helpers.PERMISSION_WRITE_CALL_LOG
+import cz.mts.base.helpers.*
 import cz.mts.base.helpers.PhoneNumberHelper.areSamePhoneNumber
 import cz.mts.base.helpers.PhoneNumberHelper.normalizeDigitsOnly
-import cz.mts.base.helpers.ensureBackgroundThread
-import cz.mts.base.helpers.getQuestionMarks
+import cz.mts.base.helpers.PhoneNumberHelper.normalizeRegionOrNull
 import cz.mts.base.models.contacts.Contact
 import cz.mts.phone.R
 import cz.mts.phone.activities.SimpleActivity
+import cz.mts.phone.activities.mtsGlobalAll
 import cz.mts.phone.models.RecentCall
 import cz.mts.phone.models.SIMAccount
 
 
+// Země, ve které se číslo z historie vykládá: COUNTRY_ISO, SIM, jazyk aplikace
+fun recentsRegion(callRegion: String, simId: Int, appRegion: String): String =
+    normalizeRegionOrNull(callRegion) ?: recentsHomeRegion(simId, appRegion)
+
+// Domácí země (SIM, přes kterou hovor šel), vůči ní se zobrazuje vlajka
+fun recentsHomeRegion(simId: Int, appRegion: String): String {
+    val countries = mtsGlobalAll.sActiveSimSlotCountry
+    // stejné mapování jako v getRecentCallValues(); indexOf == -1 → getOrNull vrátí null
+    val slot = mtsGlobalAll.iActiveSimSlotID.indexOf(simId)
+    return normalizeRegionOrNull(countries.getOrNull(slot))
+        ?: normalizeRegionOrNull(countries.getOrNull(0))
+        ?: appRegion
+}
 class RecentsHelper(private val context: Context) {
 
     data class CallKey(
@@ -41,6 +52,37 @@ class RecentsHelper(private val context: Context) {
         const val TIME_BUCKET_MS = 5_000L
     }
 
+
+    // Předpočítání vlajek a formátovaných čísel během načítání (běží na pozadí)
+    private inner class RecentsPrecache {
+        private val format = context.formatPhoneNumbers()
+        private val appRegion = context.appLocaleCountry()
+        private val seen = HashSet<String>()
+
+        fun add(call: RecentCall) {
+            if (call.isUnknownNumber) return
+            val region = recentsRegion(call.region, call.simID, appRegion)
+
+            // čte se od nejnovějších: po naplnění cache skončit, jinak by starší vytlačily viditelné
+            if (seen.size >= PhoneNumberHelper.RECENTS_CACHE_SIZE) return
+            if (!seen.add("${call.phoneNumber}|$region")) return
+
+            // stejná podmínka jako v buildHighlightedName
+            val needFormat = format && (call.name == call.phoneNumber || call.name == call.specificNumber)
+            val formatsPhoneNumber = needFormat && call.name == call.phoneNumber
+
+            PhoneNumberHelper.precacheForRecents(
+                number = call.phoneNumber,
+                region = region,
+                normalized = call.normalizedPhoneNumber,
+                homeRegion = recentsHomeRegion(call.simID, appRegion),
+                needFormat = formatsPhoneNumber
+            )
+            if (needFormat && !formatsPhoneNumber) {
+                PhoneNumberHelper.numberForRecents(call.name, true, region)
+            }
+        }
+    }
 
     // Observer refresh – pouze nové záznamy (DATE > anchor)
     fun loadRecentsSince(
@@ -143,6 +185,8 @@ class RecentsHelper(private val context: Context) {
         val projection = arrayOf(
             Calls._ID,
             Calls.NUMBER,
+            Calls.CACHED_NORMALIZED_NUMBER,
+            Calls.COUNTRY_ISO,
             Calls.CACHED_NAME,
             Calls.DATE,
             Calls.DURATION,
@@ -164,6 +208,8 @@ class RecentsHelper(private val context: Context) {
 
                 val id = it.getIntValue(Calls._ID)
                 val number = it.getStringValueOrNull(Calls.NUMBER).orEmpty()
+                val normalizedNumber = it.getStringValueOrNull(Calls.CACHED_NORMALIZED_NUMBER).orEmpty()
+                val region = it.getStringValueOrNull(Calls.COUNTRY_ISO).orEmpty().uppercase()
                 val name = it.getStringValueOrNull(Calls.CACHED_NAME).orEmpty()
                 val startTs = it.getLongValue(Calls.DATE)
                 val duration = it.getIntValue(Calls.DURATION)
@@ -173,6 +219,8 @@ class RecentsHelper(private val context: Context) {
                 result += RecentCall(
                     id = id,
                     phoneNumber = number,
+                    normalizedPhoneNumber = normalizedNumber,
+                    region = region,
                     name = name,
                     photoUri = "",
                     startTS = startTs,
@@ -204,14 +252,15 @@ class RecentsHelper(private val context: Context) {
         val iLimit = RecentsQueryLimits.getFastLimit()
         val result = mutableListOf<RecentCall>()
 
+        val precache = RecentsPrecache()
         val seenKeys = HashSet<CallKey>(1024)
 //        val seenIds = HashSet<Int>(1024) //tím rušíme žrouta paměti distinctby
 
         val projection = arrayOf(
             Calls._ID,
             Calls.NUMBER,
-            Calls.CACHED_NAME,
-            Calls.CACHED_PHOTO_URI,
+            Calls.CACHED_NORMALIZED_NUMBER,
+            Calls.COUNTRY_ISO,
             Calls.DATE,
             Calls.DURATION,
             Calls.TYPE,
@@ -243,6 +292,8 @@ class RecentsHelper(private val context: Context) {
 
                 val startTs = it.getLongValue(Calls.DATE)
                 val number = it.getStringValueOrNull(Calls.NUMBER).orEmpty()
+                val normalizedNumber = it.getStringValueOrNull(Calls.CACHED_NORMALIZED_NUMBER).orEmpty()
+                val region = it.getStringValueOrNull(Calls.COUNTRY_ISO).orEmpty().uppercase()
                 val type = it.getIntValue(Calls.TYPE)
                 val subscriptionId = it.getStringValue(Calls.PHONE_ACCOUNT_ID)
                 val sim = simMap[subscriptionId]
@@ -274,14 +325,14 @@ class RecentsHelper(private val context: Context) {
                 if (!seenKeys.add(key)) continue
 
                 val contact = if (number.isBlank()) null
-                else if (isUnknown) null
-                else CacheContacts.findContactByPhoneNumber(number)
+                              else if (isUnknown) null
+                              else CacheContacts.findContactByPhoneNumber(number)
 
                 val name: String = if (isUnknown) context.getString(R.string.unknown)
-                else contact?.getNameToDisplay() ?: number
+                                   else contact?.getNameToDisplay() ?: number
 
                 val photoUri = when {
-                    iSaveDebugMode == 2 -> "$debugAvatar?t=$startTs"
+                    DebugFlag.isEasterEggMode() -> "$debugAvatar?t=$startTs"
                     type == 6 -> AvatarSource.uriString(context, AvatarSource.Kind.BLOCK, startTs) //"$blockAvatar?t=$startTs"
                     isUnknown -> "$anonAvatar?t=$startTs"
                     else -> contact?.photoUri.orEmpty()
@@ -303,7 +354,9 @@ class RecentsHelper(private val context: Context) {
 
                 result += RecentCall(
                     id = id,
-                    phoneNumber = number.orEmpty(),
+                    phoneNumber = number,
+                    normalizedPhoneNumber = normalizedNumber,
+                    region = region,
                     name = name,
                     photoUri = photoUri,
                     startTS = startTs,
@@ -315,6 +368,7 @@ class RecentsHelper(private val context: Context) {
                     specificType = specificType,
                     isUnknownNumber = isUnknown
                 )
+                precache.add(result.last())
 
                 processed++
                 if (processed == iLimit && !incremental && !previewSent) {
@@ -393,6 +447,12 @@ class RecentsHelper(private val context: Context) {
                             put(Calls.DATE, call.startTS)
                             put(Calls.DURATION, call.duration)
                             put(Calls.CACHED_NAME, call.name)
+                            if (call.region.isNotBlank()) {
+                                put(Calls.COUNTRY_ISO, call.region)
+                            }
+                            if (call.normalizedPhoneNumber.isNotBlank()) {
+                                put(Calls.CACHED_NORMALIZED_NUMBER, call.normalizedPhoneNumber)
+                            }
                         }
 
                         val insertedUri = context.contentResolver.insert(contentUri, values)
@@ -506,8 +566,8 @@ class RecentsHelper(private val context: Context) {
         val projection = arrayOf(
             Calls._ID,
             Calls.NUMBER,
-            Calls.CACHED_NAME,
-            Calls.CACHED_PHOTO_URI,
+            Calls.CACHED_NORMALIZED_NUMBER,
+            Calls.COUNTRY_ISO,
             Calls.DATE,
             Calls.DURATION,
             Calls.TYPE,
@@ -523,6 +583,7 @@ class RecentsHelper(private val context: Context) {
         val debugAvatar = "android.resource://$pkg/${R.drawable.karlavatar}"
 
         val seenKeys = HashSet<CallKey>(1024)
+        val precache = RecentsPrecache()
 
         context.contentResolver.query(
             contentUri, projection, null, null, "${Calls.DATE} DESC"
@@ -550,6 +611,8 @@ class RecentsHelper(private val context: Context) {
                 val id        = cursor.getIntValue(Calls._ID)
                 val startTs   = cursor.getLongValue(Calls.DATE)
                 val number    = cursor.getStringValueOrNull(Calls.NUMBER).orEmpty()
+                val normalizedNumber = cursor.getStringValueOrNull(Calls.CACHED_NORMALIZED_NUMBER).orEmpty()
+                val region = cursor.getStringValueOrNull(Calls.COUNTRY_ISO).orEmpty().uppercase()
                 val type      = cursor.getIntValue(Calls.TYPE)
                 val subscriptionId = cursor.getStringValue(Calls.PHONE_ACCOUNT_ID)
                 val sim       = simMap[subscriptionId]
@@ -575,7 +638,7 @@ class RecentsHelper(private val context: Context) {
                     else contact?.getNameToDisplay() ?: number
 
                     val photoUri = when {
-                        iSaveDebugMode == 2 -> "$debugAvatar?t=$startTs"
+                        DebugFlag.isEasterEggMode() -> "$debugAvatar?t=$startTs"
                         type == 6   -> AvatarSource.uriString(context, AvatarSource.Kind.BLOCK, startTs) //"$blockAvatar?t=$startTs"
                         isUnknown   -> "$anonAvatar?t=$startTs"
                         else        -> contact?.photoUri.orEmpty()
@@ -592,12 +655,22 @@ class RecentsHelper(private val context: Context) {
                     }
 
                     chunkResult += RecentCall(
-                        id = id, phoneNumber = number, name = name, photoUri = photoUri,
-                        startTS = startTs, duration = cursor.getIntValue(Calls.DURATION),
-                        type = type, simID = sim?.indexid ?: -1, simColor = sim?.color ?: -1,
-                        specificNumber = specificNumber, specificType = specificType,
+                        id = id,
+                        phoneNumber = number,
+                        name = name,
+                        normalizedPhoneNumber = normalizedNumber,
+                        region = region,
+                        photoUri = photoUri,
+                        startTS = startTs,
+                        duration = cursor.getIntValue(Calls.DURATION),
+                        type = type,
+                        simID = sim?.indexid ?: -1,
+                        simColor = sim?.color ?: -1,
+                        specificNumber = specificNumber,
+                        specificType = specificType,
                         isUnknownNumber = isUnknown
                     )
+                    precache.add(chunkResult.last())
                 }
 
                 // ── odeslání chunku po naplnění raw limitu ─────────────────
@@ -612,5 +685,6 @@ class RecentsHelper(private val context: Context) {
             flush(isLast = true)
         } ?: onChunk(emptyList(), true)  // cursor == null (no permission / provider error)
     }
+
 
 }
